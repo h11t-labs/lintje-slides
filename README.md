@@ -5,6 +5,15 @@ Rijkshuisstijl. Een presentatie is één HTML-bestand. Elke dia kiest een van dr
 vult die met tekst, foto's en data. De opmaak komt uit de indeling, dus een mens en een agent
 maken dezelfde dia's. Je presenteert in de browser en exporteert naar pdf, in licht en donker.
 
+<p align="center">
+  <a href="https://h11t-labs.github.io/lintje-slides/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/h11t-labs/lintje-slides/main/.github/assets/titeldia-donker.jpg" />
+      <img src="https://raw.githubusercontent.com/h11t-labs/lintje-slides/main/.github/assets/titeldia.jpg" alt="De titeldia van het voorbeelddeck: een foto van de Ridderzaal met de titel Begrijpelijke brieven in een blauw vlak, en het embleem van de Rijksoverheid erboven." width="880" />
+    </picture>
+  </a>
+</p>
+
 **[Bekijk het voorbeelddeck](https://h11t-labs.github.io/lintje-slides/)**, ook
 [in donker](https://h11t-labs.github.io/lintje-slides/?mode=dark). Blader met de pijltjes; O is
 het overzicht, D wisselt licht en donker, F is volledig scherm en S de sprekersweergave.
@@ -179,6 +188,17 @@ staan er met reden:
 De foto's in het voorbeeld zijn vrij te gebruiken (CC0, van Wikimedia Commons); de bronnen staan
 in [`examples/photos/SOURCES.md`](examples/photos/SOURCES.md). Zet er voor echt gebruik foto's
 uit de beeldbank van je organisatie in. De cijfers in het voorbeeld zijn fictief.
+
+## Lintje, Slides en Zensical
+
+Op Lintje bouwen twee pakketten voort. Alle drie tekenen ze dezelfde huisstijl, in dezelfde
+thema's, in licht en donker:
+
+| Pakket | Wat het is | Bekijken |
+|---|---|---|
+| [Lintje](https://github.com/h11t-labs/lintje) | De Rijkshuisstijl als web components, voor applicaties en websites. | [voorbeelden en stijlgids](https://h11t-labs.github.io/lintje/) |
+| [Lintje Slides](https://github.com/h11t-labs/lintje-slides) | Presentaties in HTML, te tonen in de browser en te exporteren als pdf. | [voorbeelddeck](https://h11t-labs.github.io/lintje-slides/) |
+| [Lintje voor Zensical](https://github.com/h11t-labs/lintje-zensical) | Een thema voor [Zensical](https://zensical.org/): documentatie in Markdown, als site in de Rijkshuisstijl. | [documentatie](https://h11t-labs.github.io/lintje-zensical/) |
 
 ## Meewerken
 
