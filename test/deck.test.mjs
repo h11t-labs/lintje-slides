@@ -545,6 +545,36 @@ describe('a deck', () => {
     })
   })
 
+  // The slide is drawn at 1280 × 720 and scaled to the screen: a chart that measured its scaled box
+  // would draw wider than its field and squeeze its text, as with Lintje 0.13.2 at 1920 × 1080.
+  describe('draws a chart at the size of the slide', () => {
+    const chart = { expandable: false, download: false, description: 'Twee staven', chart: { kind: 'bar', labels: ['A', 'B'], values: [1, 2], color: 'sky-blue' } }
+    const CHART = deck([slide('band-chart', `<div data-field="chart"><lintje-chart><script type="application/json">${JSON.stringify(chart)}</script></lintje-chart></div><p data-field="source">Bron</p>`)])
+
+    /** The width the chart drew for, and the width it has on the slide. */
+    const widths = async (page) => {
+      const svg = page.locator('lintje-chart svg[viewBox]').first()
+      await svg.waitFor({ state: 'attached' })
+      return svg.evaluate((element) => [element.viewBox.baseVal.width, element.clientWidth])
+    }
+
+    it('on any screen, and in the overview', async () => {
+      const drawn = []
+      for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 1024, height: 576 }]) {
+        const context = await theatre.browser.newContext({ viewport, reducedMotion: 'reduce' })
+        const page = await theatre.open(CHART, { context })
+        drawn.push(await widths(page))
+        if (viewport.width === 1920) {
+          await page.keyboard.press('o')
+          drawn.push(await widths(page))
+        }
+        await context.close()
+      }
+      const [width] = drawn[0]
+      assert.deepEqual(drawn, Array(4).fill([width, width]))
+    })
+  })
+
   describe('draws its layouts', () => {
     /** Every point of a list, with all slides in a row as in the PDF: its box and its mark. */
     const points = (page) =>
