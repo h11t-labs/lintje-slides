@@ -41,8 +41,9 @@ en hij noemt de regel die de goede installeert.
 ## Een presentatie maken
 
 Kopieer het voorbeeld, `node_modules/@lintje/slides/examples/begrijpelijke-brieven.html`, naar
-je project, houd de dia's die je nodig hebt en vervang hun inhoud. Twee regels in de `<head>`
-laden het pakket:
+je project, houd de dia's die je nodig hebt en vervang hun inhoud. De foto's van het voorbeeld
+komen niet mee: ze staan naast het voorbeeld in het pakket, en de controle meldt elke foto die niet
+laadt tot je er een eigen foto voor in de plaats zet. Twee regels in de `<head>` laden het pakket:
 
 ```html
 <link rel="stylesheet" href="/node_modules/@lintje/slides/src/slides.css" />
