@@ -25,7 +25,7 @@ hij niet.
 3. **Schrijf het deck.** Kopieer `node_modules/@lintje/slides/examples/begrijpelijke-brieven.html`
    naar bijvoorbeeld `decks/<naam>.html`: daarin staat elke indeling één keer, gevuld, in een
    hoeveelheid tekst die past. Houd per dia de sectie van zijn indeling, in jouw volgorde, en
-   vervang de inhoud. De foto's van het voorbeeld komen niet mee: geef elke `<img>` meteen een
+   vervang de inhoud. De foto's van het voorbeeld komen niet mee, het grijze vlak van het portret wel: geef elke `<img>` meteen een
    eigen foto, of kies een indeling zonder foto (zie [Goed gebruik](#goed-gebruik), zonder foto's).
 4. **Controleer.** Draai `npx lintje-slides check decks/<naam>.html --sheet --images` en los elke
    melding op ([Meldingen](#meldingen)). Bekijk daarna eerst `out/<naam>-overzicht.png`, alle
