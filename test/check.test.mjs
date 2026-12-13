@@ -1,6 +1,7 @@
 // The check on its wrong path: each slide here breaks one rule, and gives exactly the findings
 // listed with it. All slides stand in one deck, so a finding also has to name the right slide.
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { after, before, describe, it } from 'node:test'
 import { PHOTO, deck, findings, slide, stage, words } from './helpers.mjs'
 
@@ -16,6 +17,27 @@ const table = (rows, caption = '<caption>Een tabel</caption>') =>
 const chart = (spec) =>
   `<div data-field="chart"><lintje-chart><script type="application/json">${typeof spec === 'string' ? spec : JSON.stringify({ description: 'Een grafiek', chart: spec })}</script></lintje-chart></div>`
 const cards = (texts) => `<div data-field="cards"><ul>${texts.map((text) => `<li><h3>Kop</h3> <p>${text}</p></li>`).join('\n')}</ul></div>`
+
+// Per kind of chart in Lintje, a shape it cannot draw and the one finding it gives; a kind that does
+// not read on a slide gives that instead.
+const WRONG_CHARTS = {
+  line: [{ labels: ['A'], series: [{ label: 'Een', values: ['1'] }] }, 'line heeft alleen getallen of null in "series[0].values"'],
+  bar: [{ labels: ['A'], values: [{ value: 1 }] }, 'bar heeft alleen getallen of null in "values"'],
+  'horizontal-bar': [{ rows: [{ label: 'A' }] }, 'horizontal-bar heeft een getal in "rows[0].value"'],
+  'target-progress': [{ rows: [{ label: 'A', value: null }] }, 'target-progress heeft een getal in "rows[0].value"'],
+  'grouped-bar': [{ labels: ['A'], series: [{ label: 'Een', values: 1 }] }, 'grouped-bar heeft een lijst in "series[0].values"'],
+  'stacked-bar': [{ labels: 'A', series: [{ label: 'Een', values: [1] }] }, 'stacked-bar heeft een lijst in "labels"'],
+  'stacked-area': [{ labels: ['A'], series: [{ label: 'Een', values: ['veel'] }] }, 'stacked-area heeft alleen getallen of null in "series[0].values"'],
+  pie: [{ segments: [{ label: 'A', value: '40%' }] }, 'pie heeft een getal in "segments[0].value"'],
+  scatter: [{ series: [{ label: 'Een', points: [{ label: 'A' }, { label: 'B', x: 1, y: null }] }] }, 'scatter heeft getallen in "series[0].points[0].x" en "series[0].points[0].y"'],
+  heatmap: [{ columnLabels: ['A'], rowLabels: ['1', '2'], values: [[1], 2] }, 'heatmap heeft een lijst in "values[1]"'],
+  histogram: [{ bins: [{ from: 0, to: 5 }, { from: 5, to: null, count: null }] }, 'histogram heeft een getal in "bins[0].count"'],
+  dumbbell: [{ fromLabel: '2025', toLabel: '2026', rows: [{ label: 'A', from: 1 }] }, 'dumbbell heeft een getal in "rows[0].to"'],
+  'dual-axis': [{}, `"dual-axis" past niet op een dia; neem twee dia's, of line als beide maten dezelfde eenheid hebben`],
+  radar: [{}, '"radar" past niet op een dia; neem horizontal-bar of grouped-bar'],
+  treemap: [{}, '"treemap" past niet op een dia; neem pie of horizontal-bar'],
+  sankey: [{}, '"sankey" past niet op een dia; neem stacked-bar'],
+}
 
 /** @type {[what: string, slide: string, findings: string[]][]} */
 const CASES = [
@@ -65,8 +87,16 @@ const CASES = [
   ['a chart with the fields of another kind', slide('band-chart', chart({ kind: 'horizontal-bar', labels: ['A'], values: [1] })), ['veld "chart": horizontal-bar heeft een lijst in "rows"']],
   ['a chart with a series without values', slide('band-chart', chart({ kind: 'line', labels: ['A'], series: [{ label: 'Een', values: [1] }, { label: 'Twee' }] })), ['veld "chart": line heeft een lijst in "series[1].values"']],
   // One chart, one finding, however much of its shape is wrong.
-  ['a chart without a list and a number', slide('band-chart', chart({ kind: 'radar', series: [] })), ['veld "chart": radar heeft een lijst in "axes" en een getal in "max"']],
+  ['a chart without a list and with text for numbers', slide('band-chart', chart({ kind: 'bar', values: ['84'] })), ['veld "chart": bar heeft een lijst in "labels" en alleen getallen of null in "values"']],
   ['a chart without two numbers', slide('band-chart', chart({ kind: 'target-progress', rows: [{ label: 'Noord' }, { label: 'Oost', value: '84' }] })), ['veld "chart": target-progress heeft getallen in "rows[0].value" en "rows[1].value"']],
+  ...Object.entries(WRONG_CHARTS).map(([kind, [spec, message]]) => [`a ${kind} chart of the wrong shape`, slide('band-chart', chart({ kind, ...spec })), [`veld "chart": ${message}`]]),
+  ['a chart with null for a missing figure', slide('band-chart', chart({ kind: 'line', labels: ['A', 'B'], series: [{ label: 'Een', values: [1, null], color: 'sky-blue' }] })), []],
+  ['a chart without a description', slide('band-chart', chart('{ "chart": { "kind": "bar", "labels": ["A"], "values": [1] } }')), ['veld "chart": de grafiek heeft geen "description": zeg de cijfers in woorden']],
+  ['a chart with a colour code', slide('band-chart', chart({ kind: 'pie', segments: [{ label: 'A', value: 1, color: 'sky-blue' }, { label: 'B', value: 2, color: '#ff0000' }] })), ['veld "chart": de kleur "#ff0000" in "segments[1].color" is geen naam van Lintje; neem er een zoals "sky-blue"']],
+  ['a chart with a role and the comparison grey', slide('band-chart', chart({ kind: 'grouped-bar', labels: ['A'], series: [{ label: 'Oud', values: [1], color: 'var(--color-chart-secondary)' }, { label: 'Nieuw', values: [2], color: 'emphasis' }] })), []],
+  ['a chart with two variables without a colour', slide('band-chart', chart({ kind: 'grouped-bar', labels: ['A'], series: [{ label: 'Oud', values: [1] }, { label: 'Nieuw', values: [2], color: 'sky-blue' }, { label: 'Ander', values: [3] }] })), ['veld "chart": 2 reeksen zonder kleur ("Oud", "Ander"): geef elke reeks de kleur van haar variabele']],
+  ['a chart with one variable and a comparison, without a colour', slide('band-chart', chart({ kind: 'line', labels: ['A'], series: [{ label: 'Nu', values: [1] }, { label: 'Vorig jaar', values: [2], comparison: true }] })), []],
+  ['parts of one total, which take the tints of one colour', slide('band-chart', chart({ kind: 'stacked-area', labels: ['A'], series: [{ label: 'Een', values: [1] }, { label: 'Twee', values: [2] }], color: 'sky-blue' })), []],
   ['a table of the most rows', slide('band-table', table(6)), []],
   ['a table field without a table', slide('band-table', '<div data-field="table"><p>Een zin.</p></div>'), ['veld "table" is een <table>, nu geen']],
   ['a table without a caption', slide('band-table', table(3, '')), ['veld "table": de tabel heeft een <caption>, nu geen']],
@@ -128,6 +158,15 @@ describe('the check of a slide', () => {
   for (const [index, [what, , expected]] of CASES.entries()) {
     it(what, () => assert.deepEqual(perSlide.get(index + 1) ?? [], expected))
   }
+})
+
+// Lintje's own list of kinds, so that a kind it adds needs a row above.
+it('has a chart of the wrong shape for every kind of chart in Lintje', async () => {
+  const types = await readFile(new URL('../node_modules/lintje/dist-elements/types/components/shared/charts/shared/types.d.ts', import.meta.url), 'utf8')
+  const start = types.indexOf('export type ChartSpec')
+  const spec = types.slice(start, types.indexOf('\nexport ', start + 1))
+  const kinds = [...spec.matchAll(/kind: '([a-z-]+)'/g)].map(([, kind]) => kind)
+  assert.deepEqual(Object.keys(WRONG_CHARTS).toSorted(), kinds.toSorted())
 })
 
 describe('the findings on the slide', () => {

@@ -170,10 +170,11 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
   `<ol>` genummerde blokjes; een lijst één niveau dieper mag, in een `<li>`.
 - **Een foto** is een `<img>` met een alt-tekst die zegt wat erop staat. Zet de bestanden naast
   het deck (`decks/photos/`) en verwijs er relatief naar (`src="photos/plein.jpg"`).
-- **Een grafiek** is een `<lintje-chart>` met zijn data als JSON erin, met `"expandable": false`,
-  `"download": false` en een `description` die de cijfers in woorden zegt. Een variabele krijgt
-  een kleur bij naam (`"sky-blue"`, `"dark-yellow"`, …), nooit een kleurcode. `chart.kind` is
-  een van de soorten onder [Grafieken](#grafieken).
+- **Een grafiek** is een `<lintje-chart>` met zijn data als JSON erin, met een `description` die
+  de cijfers in woorden zegt. Een variabele krijgt een kleur bij naam (`"sky-blue"`,
+  `"dark-yellow"`, …), nooit een kleurcode; bij twee of meer variabelen elk een eigen. `chart.kind`
+  is een van de soorten onder [Grafieken](#grafieken). De knoppen om te vergroten en te
+  downloaden zet het pakket zelf uit.
 - **Een tabel** heeft een `<caption>`, kopcellen met `scope` en hoogstens zes rijen. Een kolom met
   alleen getallen lijnt vanzelf rechts uit.
 - **Notities voor de spreker** staan in een `<aside data-notes>` als laatste in de dia, met
@@ -190,8 +191,6 @@ De grafiek staat in het veld `chart` van `band-chart`, als JSON in een `<script>
   <lintje-chart>
     <script type="application/json">
       {
-        "expandable": false,
-        "download": false,
         "description": "Telefoontjes per maand, oud en nieuw formulier: januari 4.300 en 2.900, …",
         "chart": { "kind": "grouped-bar", "labels": ["Jan", "Feb"], "series": [ … ] }
       }
@@ -200,7 +199,8 @@ De grafiek staat in het veld `chart` van `band-chart`, als JSON in een `<script>
 </div>
 ```
 
-De vorm van `chart` hangt af van de soort; de controle meldt een verkeerde vorm bij zijn dia.
+De vorm van `chart` hangt af van de soort; de controle meldt een verkeerde vorm bij zijn dia, ook
+een getal dat ontbreekt of tekst waar een getal hoort. Een ontbrekend getal is `null`, nooit 0.
 `node_modules/@lintje/slides/examples/sneller-beslissen.html` toont de zes soorten onder `pie`
 gevuld, `begrijpelijke-brieven.html` een `grouped-bar`.
 
@@ -226,7 +226,8 @@ namen `horizontal-bar`. Draai bij een grafiek de controle ook met `--dark --imag
 donkere png: daar is het grijs van de vergelijking lichter. Meer velden staan in Lintje, dat het pakket meebrengt:
 `node_modules/lintje/dist-elements/types/components/shared/charts/shared/types.d.ts`.
 
-Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij lezen.
+Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij lezen, en de
+controle meldt ze.
 
 - `dual-axis`: twee schalen; waar de lijn de staven kruist, kiest de schaal en niet de data. Neem
   twee dia's, of een `line` als beide maten dezelfde eenheid hebben.
@@ -262,7 +263,11 @@ Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij l
 | `het deck heeft geen taal` | Zet `lang="nl"` op `<html>`, zoals in het sjabloon. |
 | `veld "chart": de JSON is ongeldig` | Zoek de fout in de JSON: vaak een komma te veel of te weinig, of een aanhalingsteken dat ontbreekt. |
 | `veld "chart": onbekende grafieksoort "…"` | Zet in `"kind"` een soort uit [Grafieken](#grafieken); zo ook bij `de grafiek heeft geen "kind"` en `de JSON heeft geen "chart"`. |
-| `veld "chart": bar heeft een lijst in "…"` of `een getal in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). |
+| `veld "chart": bar heeft een lijst in "…"`, `een getal in "…"` of `alleen getallen of null in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). Een getal staat zonder aanhalingstekens; een ontbrekend getal is `null`. |
+| `veld "chart": "radar" past niet op een dia; neem …` | Neem de soort die de melding noemt; [Grafieken](#grafieken) zegt waarom. |
+| `veld "chart": de grafiek heeft geen "description"` | Schrijf in `"description"` wat de grafiek laat zien, met de cijfers in woorden: dat leest een screenreader. |
+| `veld "chart": de kleur "…" in "…" is geen naam van Lintje` | Neem een kleur bij naam (`"sky-blue"`, `"dark-yellow"`, …), of `"var(--color-chart-secondary)"` voor het grijs van een vergelijking. |
+| `veld "chart": 2 reeksen zonder kleur (…)` | Geef elke reeks de kleur van haar variabele; een vergelijking krijgt het grijs, of `"comparison": true` bij een `line`. |
 | `fout in de pagina …` | Een fout die de controle niet bij een dia vindt; tussen haakjes staat de oorzaak. Staat er een grafiek in het deck, vergelijk dan zijn JSON met [Grafieken](#grafieken). |
 
 Eén oorzaak geeft één melding: wat de woorden, het vak en de punten van een veld zeggen, staat
