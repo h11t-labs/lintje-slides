@@ -700,6 +700,19 @@ describe('a deck', () => {
       ])
     })
 
+    it('the label of either statement as a block', async () => {
+      const label = '<span data-field="label">Stelling</span><h1>Een stelling</h1>'
+      const page = await theatre.open(deck([slide('blue-statement', label), slide('photo-statement', `<img data-field="photo" src="${PHOTO}" alt="Een foto" />${label}`)]))
+      const blocks = await page.locator('[data-field="label"]').evaluateAll((labels) =>
+        labels.map((label) => {
+          const style = getComputedStyle(label)
+          return [style.backgroundColor !== 'rgba(0, 0, 0, 0)', style.padding, style.font]
+        }),
+      )
+      assert.equal(blocks[0][0], true)
+      assert.deepEqual(blocks[1], blocks[0])
+    })
+
     it('without an optional field, closing up where it stood', async () => {
       const steps = '<div data-field="steps"><ol><li><h3>Een</h3></li><li><h3>Twee</h3></li><li><h3>Drie</h3></li></ol></div>'
       const source = '<div data-field="source"><h3>Naam</h3></div>'

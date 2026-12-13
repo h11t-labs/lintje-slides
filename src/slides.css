@@ -493,11 +493,11 @@ body {
   font: var(--slide-text-small);
 }
 
+/* The label of a statement is a block, as on blue-statement, in a mark's colours on the white panel. */
 .slide[data-layout='photo-statement'] > [data-field='label'] {
   grid-row: 4;
-  padding: 0;
-  color: var(--slide-sub);
-  font: var(--slide-text-kicker);
+  color: var(--slide-on-number);
+  background: var(--slide-number);
 }
 
 .slide[data-layout='photo-statement'] > h1 {
