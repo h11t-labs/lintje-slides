@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, readdir, symlink, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { execFile, spawn } from 'node:child_process'
-import { request } from 'node:http'
+import { createServer as createWebServer, request } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -78,6 +78,13 @@ describe('lintje-slides', () => {
   const cli = (...args) => run(folder.dir, ...args)
 
   describe('without a deck', () => {
+    it('says so in a folder that has none', async () => {
+      const empty = await project({ 'pagina.html': '<!doctype html><title>Een pagina</title><p>Geen dia.</p>' })
+      const { code, stderr } = await run(empty.dir, 'check')
+      await empty.remove()
+      assert.deepEqual([code, stderr], [1, 'geen deck gevonden: geef het pad van een .html-bestand\n'])
+    })
+
     it('takes every deck of the project', async () => {
       const { code, stdout } = await cli('check')
       assert.deepEqual(lines(stdout), [
@@ -351,6 +358,54 @@ describe('lintje-slides', () => {
   })
 })
 
+// A host on this machine stands in for the web, so the test needs no network.
+describe('a bundle of a deck with things from elsewhere', () => {
+  const png = Buffer.from(PHOTO.split(',')[1], 'base64')
+  let web, folder, origin
+  before(async () => {
+    web = createWebServer((req, res) => {
+      if (req.url === '/foto.png') res.writeHead(200, { 'content-type': 'image/png' }).end(png)
+      else if (req.url === '/script.js') res.writeHead(200, { 'content-type': 'text/javascript' }).end('')
+      else res.writeHead(404).end()
+    })
+    await new Promise((done) => web.listen(0, '127.0.0.1', done))
+    origin = `http://127.0.0.1:${web.address().port}`
+    const photo = (img) => deck([slide('band-list', list()), slide('photo-panel', `${img}<p data-field="text">Een zin.</p>`)])
+    folder = await project({
+      'web.html': photo(`<img data-field="photo" src="${origin}/foto.png" alt="Een foto" />`),
+      'srcset.html': photo('<img data-field="photo" src="foto.png" srcset="foto.png 1x, groot.png 2x" sizes="100vw" alt="Een foto" />'),
+      'script.html': GOOD.replace('</head>', `<script src="${origin}/script.js"></script></head>`),
+      'foto.png': png,
+      'groot.png': png,
+    })
+  })
+  after(async () => {
+    await new Promise((done) => web.close(done))
+    await folder.remove()
+  })
+  const bundled = (name) => readFile(join(folder.dir, `out/${name}.html`), 'utf8')
+
+  it('takes in a photo from the web', async () => {
+    const { code, stdout } = await run(folder.dir, 'bundle', 'web')
+    assert.deepEqual([code, stdout], [0, 'out/web.html\n'])
+    const html = await bundled('web')
+    assert.deepEqual([html.includes(PHOTO.split(',')[1]), html.includes(origin)], [true, false])
+  })
+
+  // The bundle takes the photo the deck checks, its src; the others would point outside.
+  it('leaves out srcset and sizes', async () => {
+    const { code, stdout } = await run(folder.dir, 'bundle', 'srcset')
+    assert.deepEqual([code, stdout], [0, 'out/srcset.html\n'])
+    assert.equal(/srcset|sizes=|groot\.png/.test(await bundled('srcset')), false)
+  })
+
+  it('writes nothing while the deck still refers to something it cannot take in', async () => {
+    const { code, stdout } = await run(folder.dir, 'bundle', 'script')
+    assert.deepEqual([code, stdout], [1, `script.html: geen bundel, verwijst nog naar ${origin}/script.js\n`])
+    assert.equal(existsSync(join(folder.dir, 'out/script.html')), false)
+  })
+})
+
 describe('the server', () => {
   let server
   before(async () => (server = await serve(0)))
@@ -466,6 +521,12 @@ describe('decks of the same name', () => {
   it('takes none of them by the name alone', async () => {
     const { code, stderr } = await run(folder.dir, 'check', 'dup')
     assert.deepEqual([code, stderr], [1, 'meer decks heten dup.html: a/dup.html, b/dup.html; geef het pad\n'])
+  })
+
+  it('write their images apart', async () => {
+    const { code, stdout } = await run(folder.dir, 'check', '--images')
+    assert.deepEqual([code, stdout.trimEnd().split('\n')], [0, ["a/dup.html: 2 dia's, in orde", '  beelden in out/a-dup/', "b/dup.html: 2 dia's, in orde", '  beelden in out/b-dup/']])
+    assert.deepEqual(await Promise.all(['out/a-dup', 'out/b-dup'].map((dir) => readdir(join(folder.dir, dir)))), [['01.png', '02.png'], ['01.png', '02.png']])
   })
 
   it('write apart, also when one runs alone', async () => {
