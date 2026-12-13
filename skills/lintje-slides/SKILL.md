@@ -10,7 +10,8 @@ en de inhoud in benoemde velden. Hoe de dia eruitziet, komt uit de indeling: jij
 tekst, foto's en data, en kiest per dia de indeling die bij de **boodschap** past. Start elke
 opdracht in de map van het project, waar `node_modules/@lintje/slides` staat: `lintje-slides`
 serveert die map als `/`, dus een pad dat met `/` begint, telt vanaf daar en een ander pad vanaf
-het deck.
+het deck. Een foto staat in die map: een puntbestand of een symlink die de map uit wijst, serveert
+hij niet.
 
 ## Werkwijze
 
@@ -35,8 +36,11 @@ het deck.
    hebt bekeken en goedgekeurd.
 5. **Exporteer** met `npx lintje-slides pdf decks/<naam>.html`, en met `--dark` voor de donkere
    versie. `npx lintje-slides bundle decks/<naam>.html` maakt `out/<naam>.html`: het deck als
-   één los bestand dat zonder server opent, om te mailen of mee te nemen. Bekijken in de browser
-   kan met `npx lintje-slides serve`.
+   één los bestand dat zonder server opent, om te mailen of mee te nemen; de opdracht opent hem
+   eerst zelf zonder netwerk en schrijft hem niet als er dan iets misgaat. Bekijken in de browser
+   kan met `npx lintje-slides serve`. Heet een ander deck in het project ook zo, geef dan het pad:
+   met alleen de naam kiest de opdracht er geen, en de uitvoer krijgt de map erbij
+   (`out/decks-<naam>.pdf`).
 
 ## Het bestand
 
