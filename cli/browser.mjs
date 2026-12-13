@@ -45,8 +45,9 @@ export async function eachDeck(decks, { dark }, visit) {
       try {
         await page.goto(`http://127.0.0.1:${port}${urlOf(deck)}?mode=${dark ? 'dark' : 'light'}`, { waitUntil: 'networkidle' })
         // slides.js puts its bar in as soon as its modules are in, which networkidle waits for; a
-        // page without it never becomes a deck, so that takes a moment, not the full wait.
-        const deckScript = await page.waitForSelector('.slides-nav', { state: 'attached', timeout: 2000 }).catch(() => null)
+        // page without it never becomes a deck, so that takes a moment, not the full wait. A page
+        // without slides gets no bar, but is ready at once.
+        const deckScript = await page.waitForSelector('.slides-nav, html[data-slides-ready]', { state: 'attached', timeout: 2000 }).catch(() => null)
         const ready = deckScript && (await page.waitForSelector('html[data-slides-ready]', { state: 'attached', timeout: 15000 }).catch(() => null))
         if (!ready) {
           failed = true
