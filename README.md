@@ -188,6 +188,12 @@ Met Ctrl+P druk je elke dia op een eigen pagina af, met zijn achtergronden, ook 
 staat. In een contrastthema van Windows tekent het deck de randen, opsommingstekens en lijnen die
 anders een kleur of schaduw zijn in de kleuren van het systeem.
 
+De dia is een vaste maat die in het venster past, zodat hij op elk scherm hetzelfde staat. Zoomen
+in de browser (Ctrl en +) maakt daarom de dia niet groter, alleen de balk, het venster Sneltoetsen
+en het overzicht. Wil je de tekst van dichterbij lezen, zoom dan in met twee vingers op een
+touchpad of scherm, open de pdf, of bekijk de dia's in het overzicht (O), dat met de browser
+meegroeit.
+
 ### Sprekersweergave
 
 Een dia kan notities hebben, in een `<aside data-notes>` in de dia. De zaal ziet ze nooit: niet
