@@ -1,27 +1,35 @@
 # Publishes a release when a version tag (v0.2.0) is pushed: the package is staged on npm for a
-# maintainer to approve with 2FA (`npm stage publish`), and a GitHub release carries the tarball
-# and the changelog section of that version as its notes. The tag must equal the version in
-# package.json and have its section in CHANGELOG.md, and the release passes check.yml first.
-# Needs the repository secret NPM_TOKEN, a granular token with stage-only access to @lintje;
-# --provenance links the package to this run.
+# maintainer to approve with 2FA (`npm stage publish`), a GitHub release carries the tarball and
+# the changelog section of that version as its notes, and pages.yml puts the example deck online.
+# The tag must equal the version in package.json, have its section in CHANGELOG.md and sit on the
+# release commit (changes/ empty), and the release passes check.yml first.
+# Staging uses the repository secret NPM_TOKEN, a granular token with stage-only access to
+# @lintje; --provenance links the package to this run. With a trusted publisher for release.yml on
+# npm, npm takes the OIDC token of this run instead and the secret can go.
 name: Release
 
 on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write
-  id-token: write
+# Each job gets only what it needs: check runs npm ci and the tests, so it can write nothing.
+permissions: {}
 
 jobs:
   check:
+    permissions:
+      contents: read
     uses: ./.github/workflows/check.yml
 
-  publish:
+  # Staging and the GitHub release are separate jobs: a staged version cannot be staged again, so
+  # "Re-run failed jobs" after a failed GitHub release must not repeat this one.
+  stage:
     needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -34,14 +42,41 @@ jobs:
       - run: npm ci
       - name: The tag is the version
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - name: The tag is on the release commit
+        run: |
+          if ls changes/*.md > /dev/null 2>&1; then
+            echo "changes/ holds entries that are not in the changelog of $GITHUB_REF_NAME; tag the commit 'Release ${GITHUB_REF_NAME#v}'" >&2
+            exit 1
+          fi
       - name: The changelog has this version
-        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
-      - run: npm pack
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > /dev/null
       - name: Stage the package on npm, for a maintainer to approve
         run: npm stage publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  github-release:
+    needs: stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
+      - run: npm pack
       - name: The GitHub release
         run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md lintje-slides-*.tgz
         env:
           GH_TOKEN: ${{ github.token }}
+
+  pages:
+    needs: github-release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

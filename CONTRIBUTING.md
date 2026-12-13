@@ -47,8 +47,9 @@ Node 22, 24 en 26, op Node 24 ook in WebKit, en kijkt of de catalogus bij `src/l
 of het pakket de goede bestanden bevat. De taak `check` wacht op alle versies: één naam voor het
 resultaat, ook voor een regel op `main` die een geslaagde check eist.
 
-Het voorbeelddeck staat online op <https://h11t-labs.github.io/lintje-slides/>: bij elke release
-(een tag `v0.4.0`) maakt `.github/workflows/pages.yml` er een bundel van en zet die op GitHub Pages.
+Het voorbeelddeck staat online op <https://h11t-labs.github.io/lintje-slides/>: als een release
+(een tag `v0.4.0`) geslaagd is, maakt `.github/workflows/pages.yml` er een bundel van en zet die op
+GitHub Pages. Faalt de release, dan blijft het vorige deck staan.
 
 ## Tests
 
@@ -102,10 +103,18 @@ git fetch origin && git tag v0.2.0 "$(git log origin/main -1 --format=%H -E --gr
 ```
 
 De workflow (`.github/workflows/release.yml`) weigert een tag die niet gelijk is aan de versie in
-`package.json` of geen sectie in de changelog heeft, draait dezelfde stappen als `check.yml`, zet
-`@lintje/slides` klaar op npm en maakt de GitHub-release met de tarball en die sectie als tekst.
-De versie op npm wordt pas zichtbaar als een maintainer hem goedkeurt met
-tweestapsverificatie, op npmjs.com onder *Staged Packages* of met `npm stage approve <id>`. De
-workflow heeft de secret `NPM_TOKEN` nodig, een granular token met alleen het recht om klaar te
-zetten, voor de scope `@lintje`. Een versie is [Semantic Versioning](https://semver.org/lang/nl/):
+`package.json`, geen sectie in de changelog heeft of niet op de releasecommit staat (er staat dan
+nog iets in `changes/`), draait dezelfde stappen als `check.yml`, zet `@lintje/slides` klaar op npm,
+maakt de GitHub-release met de tarball en die sectie als tekst en zet het voorbeelddeck online.
+Klaarzetten en de GitHub-release zijn aparte jobs: faalt de release, dan herhaalt *Re-run failed
+jobs* alleen die, want een klaargezette versie kan niet nog eens klaargezet worden. De versie op
+npm wordt pas zichtbaar als een maintainer hem goedkeurt met tweestapsverificatie, op npmjs.com
+onder *Staged Packages* of met `npm stage approve <id>`.
+
+Klaarzetten gebruikt de secret `NPM_TOKEN`, een granular token met alleen het recht om klaar te
+zetten, voor de scope `@lintje`. Zonder langlevend token kan het ook: zet op npm een
+vertrouwensrelatie op deze workflow (`npm trust github @lintje/slides --file release.yml
+--repository h11t-labs/lintje-slides --allow-stage-publish`), haal daarna de regel
+`NODE_AUTH_TOKEN` uit `release.yml` en de secret weg, en trek het token in. De relatie hoort bij de
+bestandsnaam `release.yml`. Een versie is [Semantic Versioning](https://semver.org/lang/nl/):
 vóór 1.0 verhoogt een brekende wijziging het tweede getal.
