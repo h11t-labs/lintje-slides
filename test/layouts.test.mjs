@@ -22,11 +22,10 @@ describe('every layout', () => {
     }
   })
 
+  // A rule of its own, not only one for its ground (band-, photo-): that one draws every layout of it.
   it('has its look in slides.css', async () => {
     const css = await read('src/slides.css')
-    const grounds = [...css.matchAll(/\[data-layout\^='([a-z-]+)'\]/g)].map(([, ground]) => ground)
-    const missing = names.filter((name) => !css.includes(`[data-layout='${name}']`) && !grounds.some((ground) => name.startsWith(ground)))
-    assert.deepEqual(missing, [])
+    assert.deepEqual(names.filter((name) => !css.includes(`[data-layout='${name}']`)), [])
   })
 
   it('stands once in the example deck, which has no other', async () => {
