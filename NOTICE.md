@@ -18,12 +18,10 @@ niet:
 
 ## Werk van derden
 
-Lintje slides bevat RijksSans in vijf vaste gewichten voor de pdf, laadt de twee pakketten
-eronder, en `lintje-slides bundle` neemt Lintje met zijn lettertype en iconen op in de bundel van
-een deck.
+Lintje slides bevat zelf geen werk van derden; het laadt deze pakketten, en `lintje-slides bundle`
+neemt Lintje met zijn lettertype en iconen op in de bundel van een deck.
 
 | Wat | Licentie |
 |---|---|
-| RijksSans in `cli/fonts/` — vaste gewichten, gemaakt uit het variabele lettertype dat Lintje meelevert | CC0-1.0 volgens [RVO assets](https://www.npmjs.com/package/@nl-rvo/assets), waar Lintje het vandaan heeft |
 | [Lintje](https://www.npmjs.com/package/lintje) — de elementen, de tokens, het lettertype en de iconen | EUPL-1.2, Copyright (c) 2026 h11t-labs; zie zijn `NOTICE.md` voor wat het zelf van derden bevat, zoals RijksSans en de iconen uit [RVO assets](https://www.npmjs.com/package/@nl-rvo/assets) (CC0-1.0) |
 | [Playwright](https://playwright.dev) — de browser van `check`, `pdf` en `bundle` | Apache-2.0, Copyright (c) Microsoft Corporation |
