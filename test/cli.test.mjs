@@ -8,7 +8,9 @@ import { request } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { inflateSync } from 'node:zlib'
 import { after, before, describe, it } from 'node:test'
+import { chromium } from 'playwright'
 import { serve } from '../cli/server.mjs'
 import { PHOTO, deck, project, repo, run, slide, words } from './helpers.mjs'
 
@@ -16,6 +18,31 @@ const list = (intro = 'Een zin.') => `<p data-field="intro">${intro}</p><ul data
 const GOOD = deck([slide('band-list', list()), slide('band-list', list())])
 const FAULTY = deck([slide('band-list', list()), slide('band-list', list(words(25))), slide('band-lijst', '')])
 const FINDINGS = ['  dia 2 (band-list): veld "intro": hoogstens 24 woorden, nu 25', '  dia 3 (band-lijst): onbekende indeling "band-lijst"']
+// Three slides that differ in more than their number, so an image or a page of each tells them apart.
+const THREE = deck(['Een', 'Twee', 'Drie'].map((title) => slide('band-list', `<h1>${title}</h1>${list()}`)))
+
+/** How light a PNG is at this point, from 0 to 255: the ground of a slide shows light or dark. */
+async function lightness(file, [x, y]) {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage()
+    return await page.evaluate(
+      async ([data, x, y]) => {
+        const img = new Image()
+        img.src = `data:image/png;base64,${data}`
+        await img.decode()
+        const canvas = new OffscreenCanvas(img.width, img.height)
+        const context = canvas.getContext('2d')
+        context.drawImage(img, 0, 0)
+        const [r, g, b] = context.getImageData(x, y, 1, 1).data
+        return Math.round((r + g + b) / 3)
+      },
+      [(await readFile(file)).toString('base64'), x, y],
+    )
+  } finally {
+    await browser.close()
+  }
+}
 
 // A chart of the wrong shape is a finding on its slide, and the only message: Lintje never throws.
 describe('a chart of the wrong shape', () => {
@@ -33,6 +60,7 @@ describe('lintje-slides', () => {
   before(async () => {
     folder = await project({
       'goed.html': GOOD,
+      'drie.html': THREE,
       'map/ook goed.html': GOOD,
       'enkel.html': GOOD.replaceAll('class="slide"', "class=' slide '"),
       'fout.html': FAULTY,
@@ -52,7 +80,14 @@ describe('lintje-slides', () => {
   describe('without a deck', () => {
     it('takes every deck of the project', async () => {
       const { code, stdout } = await cli('check')
-      assert.deepEqual(lines(stdout), ["enkel.html: 2 dia's, in orde", 'fout.html: 2 meldingen', ...FINDINGS, "goed.html: 2 dia's, in orde", "map/ook goed.html: 2 dia's, in orde"])
+      assert.deepEqual(lines(stdout), [
+        "drie.html: 3 dia's, in orde",
+        "enkel.html: 2 dia's, in orde",
+        'fout.html: 2 meldingen',
+        ...FINDINGS,
+        "goed.html: 2 dia's, in orde",
+        "map/ook goed.html: 2 dia's, in orde",
+      ])
       assert.equal(code, 1)
     })
   })
@@ -126,15 +161,26 @@ describe('lintje-slides', () => {
       assert.deepEqual([code, lines(stdout)], [1, ['fout.html: 2 meldingen', ...FINDINGS]])
     })
 
-    it('writes an image per slide with --images', async () => {
-      const { code, stdout } = await cli('check', '--images', 'goed')
-      assert.deepEqual([code, lines(stdout)], [0, ["goed.html: 2 dia's, in orde", '  beelden in out/goed/']])
-      assert.deepEqual((await readdir(join(folder.dir, 'out/goed'))).sort(), ['01.png', '02.png'])
+    // A point on the ground of a slide, right of its list and under its band.
+    const GROUND = [1180, 420]
+    const images = (dir) => Promise.all(['01.png', '02.png', '03.png'].map((file) => readFile(join(folder.dir, dir, file))))
+
+    it('writes an image of each slide with --images', async () => {
+      const { code, stdout } = await cli('check', '--images', 'drie')
+      assert.deepEqual([code, lines(stdout)], [0, ["drie.html: 3 dia's, in orde", '  beelden in out/drie/']])
+      assert.deepEqual((await readdir(join(folder.dir, 'out/drie'))).sort(), ['01.png', '02.png', '03.png'])
+      const [one, two, three] = await images('out/drie')
+      assert.deepEqual([one.equals(two), two.equals(three), one.equals(three)], [false, false, false])
+      assert.ok((await lightness(join(folder.dir, 'out/drie/01.png'), GROUND)) > 200)
     })
 
-    it('keeps the dark images apart', async () => {
-      await cli('check', '--images', '--dark', 'goed')
-      assert.deepEqual((await readdir(join(folder.dir, 'out/goed-dark'))).sort(), ['01.png', '02.png'])
+    it('keeps the dark images apart, and dark', async () => {
+      const { code } = await cli('check', '--images', '--dark', 'drie')
+      assert.equal(code, 0)
+      assert.deepEqual((await readdir(join(folder.dir, 'out/drie-dark'))).sort(), ['01.png', '02.png', '03.png'])
+      const [one, two] = await images('out/drie-dark')
+      assert.equal(one.equals(two), false)
+      assert.ok((await lightness(join(folder.dir, 'out/drie-dark/01.png'), GROUND)) < 80)
     })
 
     // A PNG says its width in bytes 16 to 20.
@@ -144,12 +190,14 @@ describe('lintje-slides', () => {
       const { code, stdout } = await cli('check', '--sheet', 'goed')
       assert.deepEqual([code, lines(stdout)], [0, ["goed.html: 2 dia's, in orde", '  overzicht in out/goed-overzicht.png']])
       assert.equal(await width('out/goed-overzicht.png'), 2 * 1280)
+      assert.ok((await lightness(join(folder.dir, 'out/goed-overzicht.png'), [10, 10])) > 200)
     })
 
-    it('keeps the dark sheet apart', async () => {
+    it('keeps the dark sheet apart, and dark', async () => {
       const { code, stdout } = await cli('check', '--sheet', '--dark', 'goed')
       assert.deepEqual([code, lines(stdout)], [0, ["goed.html: 2 dia's, in orde", '  overzicht in out/goed-dark-overzicht.png']])
       assert.equal(await width('out/goed-dark-overzicht.png'), 2 * 1280)
+      assert.ok((await lightness(join(folder.dir, 'out/goed-dark-overzicht.png'), [10, 10])) < 80)
     })
 
     it('writes the sheet next to the images, for a deck with findings too', async () => {
@@ -197,31 +245,58 @@ describe('lintje-slides', () => {
   describe('pdf', () => {
     const pdf = (file) => readFile(join(folder.dir, file), 'latin1')
     const pages = async (file) => (await pdf(file)).match(/\/Type\s*\/Page\b(?!s)/g).length
+    let written
+    before(async () => (written = await cli('pdf', 'drie')))
 
     it('writes a page per slide', async () => {
-      const { code, stdout } = await cli('pdf', 'goed')
-      assert.deepEqual([code, lines(stdout)], [0, ['out/goed.pdf']])
-      assert.equal(await pages('out/goed.pdf'), 2)
+      assert.deepEqual([written.code, lines(written.stdout)], [0, ['out/drie.pdf']])
+      assert.equal(await pages('out/drie.pdf'), 3)
     })
 
     it('with pages of the size of a slide', async () => {
-      const boxes = (await pdf('out/goed.pdf')).match(/\/MediaBox\s*\[[^\]]*\]/g)
-      assert.deepEqual(boxes, ['/MediaBox [0 0 960 540]', '/MediaBox [0 0 960 540]'])
+      const boxes = (await pdf('out/drie.pdf')).match(/\/MediaBox\s*\[[^\]]*\]/g)
+      assert.deepEqual(boxes, Array(3).fill('/MediaBox [0 0 960 540]'))
     })
 
-    // Tagged, so a screen reader gets the structure; the title of the deck, not of slide 1 with (1/2).
+    // A bookmark points at its page and at the place of the title on it: each slide stands on a
+    // page of its own, in order, at the top as on the screen.
+    it('with each slide on its own page, in the same place', async () => {
+      const text = await pdf('out/drie.pdf')
+      const order = /\/Kids\s*\[([^\]]*)\]/.exec(text)[1].match(/\d+ 0 R/g)
+      const marks = [...text.matchAll(/\/Title \(([^)]*)\)\s*\/Dest\s*\[(\d+ 0 R)\s*\/XYZ\s+[\d.]+\s+([\d.]+)/g)].map(([, title, page, y]) => [title, order.indexOf(page) + 1, Math.round(Number(y) / 10)])
+      assert.deepEqual(marks, [
+        ['Een', 1, 47],
+        ['Twee', 2, 47],
+        ['Drie', 3, 47],
+      ])
+    })
+
+    // Tagged, so a screen reader gets the structure; the title of the deck, not of slide 1 with (1/3).
     it('is tagged, in the language of the deck, with the deck as its title and a bookmark per slide', async () => {
-      const text = await pdf('out/goed.pdf')
+      const text = await pdf('out/drie.pdf')
       assert.deepEqual(
         [/\/StructTreeRoot/.test(text), /\/Lang \(nl\)/.test(text), text.match(/\/Title \([^)]*\)/g).sort()],
-        [true, true, ['/Title (Proefdeck)', '/Title (Titel)', '/Title (Titel)']],
+        [true, true, ['/Title (Drie)', '/Title (Een)', '/Title (Proefdeck)', '/Title (Twee)']],
       )
     })
 
-    it('keeps the dark one apart', async () => {
-      const { code, stdout } = await cli('pdf', '--dark', 'goed')
-      assert.deepEqual([code, lines(stdout)], [0, ['out/goed-dark.pdf']])
-      assert.equal(await pages('out/goed-dark.pdf'), 2)
+    /** The colour the first page is filled with, its ground: from 0 for black to 1 for white. */
+    const ground = async (file) => {
+      const bytes = await readFile(join(folder.dir, file))
+      const text = bytes.toString('latin1')
+      const contents = /\/Contents (\d+) 0 R/.exec(text)[1]
+      const head = new RegExp(`\\b${contents} 0 obj\\s*<<[^]*?/Length (\\d+)[^]*?>>\\s*stream\\r?\\n`).exec(text)
+      const start = head.index + head[0].length
+      const stream = inflateSync(bytes.subarray(start, start + Number(head[1]))).toString('latin1')
+      const [r, g, b] = /([\d.]+) ([\d.]+) ([\d.]+) rg/.exec(stream).slice(1).map(Number)
+      return (r + g + b) / 3
+    }
+
+    it('keeps the dark one apart, and dark', async () => {
+      const { code, stdout } = await cli('pdf', '--dark', 'drie')
+      assert.deepEqual([code, lines(stdout)], [0, ['out/drie-dark.pdf']])
+      assert.equal(await pages('out/drie-dark.pdf'), 3)
+      assert.deepEqual([(await ground('out/drie.pdf')) > 0.8, (await ground('out/drie-dark.pdf')) < 0.3], [true, true])
     })
 
     it('writes nothing for a deck with findings', async () => {
