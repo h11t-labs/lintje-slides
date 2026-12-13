@@ -597,49 +597,121 @@ describe('a deck', () => {
     })
   })
 
+  // Each test opens its own pair of windows, so it runs alone and fails alone.
   describe('with a speaker’s view', () => {
-    let context, page, speaker
-    before(async () => {
-      context = await theatre.browser.newContext()
-      page = await theatre.open(DECK, { context })
-      ;[speaker] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')])
+    const contexts = []
+    after(() => Promise.all(contexts.map((context) => context.close())))
+    const context = async () => {
+      const context = await theatre.browser.newContext({ reducedMotion: 'reduce' })
+      contexts.push(context)
+      return context
+    }
+
+    /** The deck on this slide, and the speaker's view it opens with S. */
+    const pair = async (hash = '') => {
+      const page = await theatre.open(DECK, { context: await context(), hash })
+      const [speaker] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')])
       speaker.setDefaultTimeout(5000)
       await speaker.waitForSelector('html[data-slides-ready]', { state: 'attached' })
-    })
-    after(() => context.close())
-
-    const notes = () => speaker.locator('.slides-presenter__text').innerHTML()
+      return { page, speaker }
+    }
+    /** The speaker's view alone, opened by its address. */
+    const view = async (hash = '', { setup } = {}) => {
+      const own = await context()
+      await setup?.(own)
+      return theatre.open(DECK, { context: own, query: '?presenter', hash })
+    }
+    const notes = (speaker) => speaker.locator('.slides-presenter__text').innerHTML()
+    const button = (speaker, name) => speaker.locator(`.slides-presenter__${name}`)
 
     it('opens the same deck in a second window', async () => {
+      const { speaker } = await pair()
       assert.equal(new URL(speaker.url()).searchParams.has('presenter'), true)
       assert.equal(await speaker.title(), 'Spreker: Een (1/5)')
       assert.equal(await speaker.locator('.slides-presenter__title').textContent(), 'Proefdeck')
-      assert.equal(await notes(), '<p class="slides-presenter__empty">Geen notities bij deze dia.</p>')
+      assert.equal(await notes(speaker), '<p class="slides-presenter__empty">Geen notities bij deze dia.</p>')
     })
 
     it('that follows the deck, with the notes of the slide', async () => {
+      const { page, speaker } = await pair()
       await page.keyboard.press('ArrowRight')
       await shows(speaker, 2)
-      assert.equal(await notes(), '<p>Zeg dit <strong>eerst</strong>.</p>')
+      assert.equal(await notes(speaker), '<p>Zeg dit <strong>eerst</strong>.</p>')
       assert.equal(await speaker.locator('.slides-presenter__next').getAttribute('aria-label'), 'Volgende dia: Drie')
     })
 
     it('that the deck follows', async () => {
+      const { page, speaker } = await pair('#2')
       await speaker.keyboard.press('ArrowRight')
       await shows(page, 3)
     })
 
     it('in the same mode', async () => {
+      const { page, speaker } = await pair()
       await page.keyboard.press('d')
       await speaker.waitForFunction(() => document.documentElement.dataset.mode === 'dark')
     })
 
     it('and says where the deck ends', async () => {
+      const { page, speaker } = await pair('#3')
       const end = speaker.locator('.slides-presenter__end')
       assert.equal(await end.isHidden(), true)
       await speaker.keyboard.press('End')
       await shows(page, 5)
       assert.equal(await end.isVisible(), true)
+    })
+
+    it('with Vorige and Volgende, each off at its end', async () => {
+      const speaker = await view('#2')
+      const off = () => Promise.all(['previous', 'forward'].map((name) => button(speaker, name).evaluate((element) => element.disabled)))
+      assert.deepEqual(await off(), [false, false])
+      await button(speaker, 'previous').click()
+      await shows(speaker, 1)
+      assert.deepEqual(await off(), [true, false])
+      await speaker.keyboard.press('End')
+      await shows(speaker, 5)
+      assert.deepEqual(await off(), [false, true])
+      await button(speaker, 'forward').click()
+      await button(speaker, 'previous').click()
+      await shows(speaker, 4)
+    })
+
+    it('with Reset, that starts the duration again', async () => {
+      const speaker = await view('', { setup: (own) => own.clock.install() })
+      const elapsed = speaker.locator('.slides-presenter__elapsed')
+      // The clock of the context runs on as well, so a busy machine may add a second.
+      await speaker.clock.fastForward('01:05')
+      assert.match(await elapsed.textContent(), /^0:01:0[5-9]$/)
+      await button(speaker, 'reset').click()
+      assert.equal(await elapsed.textContent(), '0:00:00')
+    })
+
+    it('with the overview, which takes the window until Escape', async () => {
+      const speaker = await view('#2')
+      const state = () => speaker.evaluate(() => [document.documentElement.classList.contains('slides-overview'), document.querySelector('.slides-presenter').hidden])
+      await speaker.keyboard.press('o')
+      assert.deepEqual(await state(), [true, true])
+      await speaker.keyboard.press('ArrowRight')
+      await speaker.keyboard.press('Escape')
+      assert.deepEqual(await state(), [false, false])
+      await shows(speaker, 2)
+      assert.equal(await speaker.evaluate(() => document.activeElement.classList.contains('slides-nav__overview')), true)
+    })
+
+    it('with Sluiten, after which the window is the deck again', async () => {
+      const speaker = await view('#3')
+      await button(speaker, 'close').click()
+      await speaker.waitForURL((url) => !url.searchParams.has('presenter') && url.hash === '#3')
+      await speaker.waitForSelector('html[data-slides-ready]', { state: 'attached' })
+      assert.equal(await speaker.locator('.slides-presenter').count(), 0)
+    })
+
+    it('and a window that says so when the browser holds it back', async () => {
+      const own = await context()
+      await own.addInitScript(() => (window.open = () => null))
+      const page = await theatre.open(DECK, { context: own })
+      await page.locator('.slides-nav__speaker').click()
+      assert.equal(await page.locator('lintje-dialog[heading="Tweede venster tegengehouden"]').evaluate((dialog) => dialog.open), true)
     })
   })
 })
