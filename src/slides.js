@@ -692,8 +692,9 @@ function overview(open = !overviewOpen()) {
       slide.tabIndex = 0
       slide.setAttribute('role', 'button')
       slide.setAttribute('aria-label', `Dia ${index + 1}${title ? `: ${title}` : ''}`)
+      if (index === current() - 1) slide.setAttribute('aria-current', 'true')
     } else {
-      for (const name of ['tabindex', 'role', 'aria-label']) slide.removeAttribute(name)
+      for (const name of ['tabindex', 'role', 'aria-label', 'aria-current']) slide.removeAttribute(name)
     }
   })
   if (open) {
