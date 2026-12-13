@@ -49,6 +49,22 @@
   --slide-text-foot: 400 12pt/1.3 var(--font-ui);
 }
 
+/* In dark the blue is as dark as the card under a numbered block: the block takes the accent's
+   line, which keeps 3:1 on the card and the white number on it 4.5:1. */
+[data-mode='dark'] {
+  --slide-number: var(--color-accent-line);
+}
+
+/* On blue the marks turn round: a white kussentje, a white block with a blue number. */
+.slide[data-layout^='blue-'],
+.slide:is([data-layout='photo-title'], [data-layout='photo-closing-block'], [data-layout='photo-quote'], [data-layout='photo-divider']) > :not(img),
+.slide[data-layout='plain-key-card'] > [data-field='key'],
+.slide[data-layout='plain-two-columns'] > [data-field='right'] {
+  --slide-mark: var(--slide-on-blue);
+  --slide-number: var(--slide-on-blue);
+  --slide-on-number: var(--slide-blue);
+}
+
 html,
 body {
   margin: 0;
@@ -246,8 +262,8 @@ body {
   width: 48px;
   height: 48px;
   margin: 0;
-  color: var(--slide-on-blue);
-  background: var(--slide-blue);
+  color: var(--slide-on-number);
+  background: var(--slide-number);
   border-radius: var(--slide-small);
   font: var(--slide-text-heading);
   line-height: 1;
@@ -294,6 +310,12 @@ body {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--slide-small);
   font: var(--slide-text-label);
+}
+
+/* A mark in running text is a numbered block's colours: blue, and white on a blue ground. */
+.slide mark {
+  color: var(--slide-on-number);
+  background: var(--slide-number);
 }
 
 /* The side note beside a list: a small heading and the point it makes. */
@@ -888,9 +910,6 @@ body {
 
 .slide[data-layout='plain-two-columns'] > [data-field='right'] {
   grid-column: 4;
-  --slide-mark: var(--slide-on-blue);
-  --slide-number: var(--slide-on-blue);
-  --slide-on-number: var(--slide-blue);
   color: var(--slide-on-blue);
   background: var(--slide-blue);
 }
@@ -910,8 +929,6 @@ body {
 
 .slide[data-layout='plain-two-columns'] [data-field='right'] mark {
   margin-left: var(--space-2);
-  color: var(--slide-blue);
-  background: var(--slide-on-blue);
   vertical-align: 3px;
 }
 

@@ -507,6 +507,34 @@ describe('a deck', () => {
       const itself = await points(await theatre.open(bare, { path: '/examples/zelf-het-veld.html' }))
       assert.deepEqual(itself, inside)
     })
+
+    it('a mark and the marks of a list in blue, and white on a blue ground', async () => {
+      const text = '<ul><li>Een <mark>woord</mark></li></ul><ol><li>Een</li></ol>'
+      const page = await theatre.open(
+        deck([
+          slide('band-list', `<p data-field="intro">Een zin.</p><div data-field="points">${text}</div>`),
+          slide('blue-closing', `<div data-field="text">${text}</div><div data-field="contact"><p>Naam</p></div>`),
+          slide('blue-divider', `<span data-field="number">1</span><div data-field="text">${text}</div>`),
+        ]),
+      )
+      const marks = await page.evaluate(() => {
+        document.documentElement.classList.add('slides-pdf')
+        const probe = document.body.appendChild(document.createElement('i'))
+        const colour = (value) => ((probe.style.color = value), getComputedStyle(probe).color)
+        const name = { [colour('var(--slide-blue)')]: 'blauw', [colour('var(--slide-on-blue)')]: 'wit' }
+        return [...document.querySelectorAll('.slide')].map((slide) => {
+          const mark = getComputedStyle(slide.querySelector('mark'))
+          const bullet = getComputedStyle(slide.querySelector('ul > li'), '::before')
+          const number = getComputedStyle(slide.querySelector('ol > li'), '::before')
+          return [mark.backgroundColor, mark.color, bullet.backgroundColor, number.backgroundColor, number.color].map((value) => name[value] ?? value)
+        })
+      })
+      assert.deepEqual(marks, [
+        ['blauw', 'wit', 'blauw', 'blauw', 'wit'],
+        ['wit', 'blauw', 'wit', 'wit', 'blauw'],
+        ['wit', 'blauw', 'wit', 'wit', 'blauw'],
+      ])
+    })
   })
 
   describe('with a speaker’s view', () => {
