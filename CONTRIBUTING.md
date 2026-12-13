@@ -8,7 +8,7 @@ pakket hoort, voor wie een presentatie maakt.
 
 - **Wat generiek is, hoort in Lintje.** Een kleur, een maat of een element dat ook een pagina zou
   gebruiken, wordt een issue bij [Lintje](https://github.com/h11t-labs/lintje), geen regel in
-  `src/slides.css`. Wat hier blijft: het vaste vlak, de drieëndertig rasters, de voet, het embleem, de
+  `src/slides.css`. Wat hier blijft: de dia van 1280 × 720, de drieëndertig indelingen, de voet, het embleem, de
   controle, de pdf en de handleiding.
 - **Alleen tokens van Lintje** voor kleur, ruimte en hoeken. Wat daarvan afwijkt, staat met reden
   in de README onder "Wat afwijkt van Lintje".
@@ -35,7 +35,7 @@ npm run catalog                      # de catalogus van de skill uit src/layouts
 ```
 
 Een wijziging aan de opmaak bekijk je in licht **en** donker, en in het overzicht (toets O). De
-check in CI (`.github/workflows/check.yml`) draait de controle in licht en donker en de tests op
+workflow in CI (`.github/workflows/check.yml`) draait de controle in licht en donker en de tests op
 Node 22, 24 en 26, op Node 24 ook in WebKit, en kijkt of de catalogus bij `src/layouts.js` past en
 of het pakket de goede bestanden bevat. De taak `check` wacht op alle versies: één naam voor het
 resultaat, ook voor een regel op `main` die een geslaagde check eist.
@@ -93,7 +93,7 @@ git fetch origin && git tag v0.2.0 origin/main && git push origin v0.2.0
 ```
 
 De workflow (`.github/workflows/release.yml`) weigert een tag die niet gelijk is aan de versie in
-`package.json` of geen sectie in de changelog heeft, draait dezelfde checks als `check.yml`, zet
+`package.json` of geen sectie in de changelog heeft, draait dezelfde stappen als `check.yml`, zet
 `@lintje/slides` klaar op npm en maakt de GitHub-release met de tarball en die sectie als tekst.
 De versie op npm wordt pas zichtbaar als een maintainer hem goedkeurt met
 tweestapsverificatie, op npmjs.com onder *Staged Packages* of met `npm stage approve <id>`. De

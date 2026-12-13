@@ -25,7 +25,7 @@ hij niet.
 3. **Schrijf het deck.** Kopieer `node_modules/@lintje/slides/examples/begrijpelijke-brieven.html`
    naar bijvoorbeeld `decks/<naam>.html`: daarin staat elke indeling één keer, gevuld, in een
    hoeveelheid tekst die past. Houd per dia de sectie van zijn indeling, in jouw volgorde, en
-   vervang de inhoud. De foto's van het voorbeeld komen niet mee, het grijze vlak van het portret wel: geef elke `<img>` meteen een
+   vervang de inhoud. De foto's van het voorbeeld komen niet mee, de plaatshouder van het portret wel: geef elke `<img>` meteen een
    eigen foto, of kies een indeling zonder foto (zie [Goed gebruik](#goed-gebruik), zonder foto's).
 4. **Controleer.** Draai `npx lintje-slides check decks/<naam>.html --sheet --images` en los elke
    melding op ([Meldingen](#meldingen)). Bekijk daarna eerst `out/<naam>-overzicht.png`, alle
@@ -157,7 +157,7 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
   `half-key-figure`. Kies de tussenpagina op een andere ondergrond dan de dia ervoor en erna:
   `blue-divider` tussen dia's op het vlak of de band, `plain-divider` naast een dia op blauw. Zo
   wisselt een deck zonder foto's even goed van ondergrond als een met foto's. Komt er later nog
-  een foto, zet dan op zijn plek het grijze vlak
+  een foto, zet dan op zijn plek de grijze plaatshouder
   `/node_modules/@lintje/slides/examples/photos/placeholder.svg`, met de alt-tekst "Plaats voor
   een foto", en meld wie het deck krijgt dat die foto nog moet komen.
 - **Licht of donker**: licht voor een zaal met daglicht en voor de pdf om te delen, donker voor een
@@ -173,7 +173,7 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
 - **De opmaak komt uit de indeling.** Schrijf geen `style` en geen `class` in de inhoud of op de
   `<section>`, behalve `class="slide"`; de enige uitzondering is `data-focus` op een foto. Een andere opmaak is een andere indeling.
 - **In een tekstveld** staan `<p>`, `<ul>`/`<ol>` met `<li>`, `<h3>`, `<h4>`, `<strong>`, `<em>`,
-  `<a>`, `<br>` en `<mark>`; `layouts.md` zegt per veld welke. Een `<ul>` krijgt kussentjes, een
+  `<a>`, `<br>` en `<mark>`; `layouts.md` zegt per veld welke. Een `<ul>` krijgt vierkante opsommingstekens, een
   `<ol>` genummerde blokjes; een lijst één niveau dieper mag, in een `<li>`.
 - **Een foto** is een `<img>` met een alt-tekst die zegt wat erop staat. Zet de bestanden naast
   het deck (`decks/photos/`) en verwijs er relatief naar (`src="photos/plein.jpg"`).
@@ -303,7 +303,7 @@ veld, een getal of een pad.
 | melding | wat je doet |
 |---|---|
 | `de foto heeft een alt-tekst, nu geen` | Beschrijf wat er op de foto staat. |
-| `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet het grijze vlak op zijn plek. |
+| `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet de plaatshouder op zijn plek. |
 | `data-focus="…" is geen plek` | Schrijf de plek in procenten, eerst van links en dan van boven: `data-focus="60 30"`. |
 | `elke foto staat in een eigen <figure>, nu …` | Zet elke `<img>` van het veld in een `<figure>`, met een `<figcaption>` als het bijschrift erbij hoort. |
 | `heeft … foto's, nu …` | Een beeldwand en een half beeld hebben een vast aantal foto's: neem dat aantal, of kies een andere indeling. |

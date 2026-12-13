@@ -29,7 +29,7 @@ export const LAYOUTS = {
   },
   'blue-title': {
     footer: false, logo: true, titleWords: 4,
-    use: 'De eerste dia zonder foto: de titel op het blauwe vlak.',
+    use: 'De eerste dia zonder foto: de titel op blauw.',
     fields: {
       subtitle: { kind: 'text', required: true, words: 14 },
       speaker: { kind: 'text', words: 16, parts: 'spreker en datum, elk een <p>' },
@@ -72,7 +72,7 @@ export const LAYOUTS = {
     fields: { photo: photo, text: { kind: 'text', words: 24 } },
   },
   'photo-quote': {
-    use: 'Een citaat op een foto. De titel is onzichtbaar en telt voor het overzicht en de schermlezer.',
+    use: 'Een citaat op een foto. De titel is onzichtbaar en telt voor het overzicht en de screenreader.',
     fields: { photo: photo, quote: { kind: 'text', required: true, words: 40 }, source: { kind: 'label', required: true, words: 6 } },
   },
   'photo-statement': {
@@ -184,7 +184,7 @@ export const LAYOUTS = {
   },
   'half-photo-right': {
     titleWords: 10,
-    use: 'Tekst met een foto ernaast, op het lichte vlak.',
+    use: 'Tekst met een foto ernaast, op het vlak.',
     fields: { photo: photo, text: { kind: 'text', required: true, words: 60, parts: 'een <p> en een <ul>' } },
   },
   'half-photo-left': {

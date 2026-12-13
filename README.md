@@ -9,7 +9,7 @@ maken dezelfde dia's. Je presenteert in de browser en exporteert naar pdf, in li
   <a href="https://h11t-labs.github.io/lintje-slides/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/h11t-labs/lintje-slides/main/.github/assets/titeldia-donker.jpg" />
-      <img src="https://raw.githubusercontent.com/h11t-labs/lintje-slides/main/.github/assets/titeldia.jpg" alt="De titeldia van het voorbeelddeck: een foto van de Ridderzaal met de titel Begrijpelijke brieven in een blauw vlak, en het embleem van de Rijksoverheid erboven." width="880" />
+      <img src="https://raw.githubusercontent.com/h11t-labs/lintje-slides/main/.github/assets/titeldia.jpg" alt="De titeldia van het voorbeelddeck: een foto van de Ridderzaal met de titel Begrijpelijke brieven in een blauw blok, en het embleem van de Rijksoverheid erboven." width="880" />
     </picture>
   </a>
 </p>
@@ -18,9 +18,9 @@ maken dezelfde dia's. Je presenteert in de browser en exporteert naar pdf, in li
 [in donker](https://h11t-labs.github.io/lintje-slides/?mode=dark). Blader met de pijltjes; O is
 het overzicht, D wisselt licht en donker, F is volledig scherm en S de sprekersweergave.
 
-De drieëndertig indelingen staan in vijf ondergronden: foto, licht vlak, blauwe band, vol blauw en half
-beeld. De skill in [`skills/lintje-slides/`](skills/lintje-slides/SKILL.md) beschrijft ze
-allemaal, met hun velden en wanneer je welke kiest.
+De drieëndertig indelingen staan in vijf ondergronden, naar het begin van hun naam: foto
+(`photo-`), vlak (`plain-`), band (`band-`), blauw (`blue-`) en half (`half-`). De skill in
+[`skills/lintje-slides/`](skills/lintje-slides/SKILL.md) beschrijft ze allemaal, met hun velden en wanneer je welke kiest.
 [`examples/begrijpelijke-brieven.html`](examples/begrijpelijke-brieven.html) gebruikt elke
 indeling één keer, met een `grouped-bar`; [`examples/sneller-beslissen.html`](examples/sneller-beslissen.html)
 is een kort deck met zes andere grafieksoorten. De eenvoudigste soorten, zoals `bar`, `line` en
@@ -150,9 +150,9 @@ waar het midden vrij is. Wil je de balk ergens anders, dan zet je `data-controls
 of `"right"` op `<body>`, of voor één keer `?controls=left` achter de URL; links en rechts staan de
 knoppen onder elkaar. Is er aan die kant geen marge, dan staat de balk toch onderaan in de band
 van de voet, want ergens anders zou hij de dia bedekken; in die band wordt hij met de dia kleiner.
-Ze faden in als je de muis beweegt of op het scherm tikt, en faden langzamer uit als de muis even
-stilstaat (niet als hij op de balk rust), als je bladert met de toetsen of een clicker, en kort
-nadat het deck opent. In de pdf staan ze nooit. In het overzicht staan alle dia's klein naast elkaar, met hun
+De balk komt in beeld als je de muis beweegt of op het scherm tikt, en verdwijnt langzaam als de
+muis even stilstaat (niet als hij op de balk rust), als je bladert met de toetsen of een clicker,
+en kort nadat het deck opent. In de pdf staat hij nooit. In het overzicht staan alle dia's klein naast elkaar, met hun
 nummer; de dia waar je bent heeft een rand en een gevuld nummer: klik er een aan, of kies met de
 pijltoetsen en Enter. Met het toetsenbord gaat het zo:
 
@@ -179,9 +179,9 @@ op dezelfde dia uit. Ga je met Terug in de browser naar een dia van vóór je la
 het scherm zoals het is en past de URL zich aan.
 
 Een foto met `loading="lazy"` laadt het deck toch meteen: het toont pas als alle foto's er zijn.
-Met Ctrl+P druk je elke dia op een eigen pagina af, met zijn vlakken, ook als het overzicht open
+Met Ctrl+P druk je elke dia op een eigen pagina af, met zijn achtergronden, ook als het overzicht open
 staat. In een contrastthema van Windows tekent het deck de randen, opsommingstekens en lijnen die
-anders een vlak of schaduw zijn in de kleuren van het systeem.
+anders een kleur of schaduw zijn in de kleuren van het systeem.
 
 ### Sprekersweergave
 
@@ -200,7 +200,7 @@ je eigen scherm, sleep het zaalvenster naar de beamer en druk daar op F.
 
 - `src/layouts.js` noemt de indelingen en hun velden. De controle en de catalogus van de skill
   lezen hem.
-- `src/slides.css` tekent de indelingen. Elke indeling is een grid over het vlak van 1280 × 720:
+- `src/slides.css` tekent de indelingen. Elke indeling is een grid over de dia van 1280 × 720:
   een langere titel duwt wat eronder staat omlaag. De kleuren zijn tokens van Lintje, dus het
   thema en de donkere modus komen uit Lintje.
 - `src/slides.js` schaalt de dia naar het scherm, bladert, zet de voet en het embleem en
@@ -215,11 +215,11 @@ controle van Lintje (`node node_modules/lintje/dist-elements/skills/lintje/check
 node_modules/lintje/dist-elements/tokens.json src/slides.css`) meldt toch vierentwintig plekken. Die
 staan er met reden:
 
-- **Plaatsen op het vlak**: de voet op 684 px, de meldingen van de controle 52 px boven de onderkant, de witte rand van 24 en 48 px, de marge van 72 px,
-  het vlak van de stappen vanaf 845 px, de kolommen van de planning. Een dia is een vast vlak van
+- **Plaatsen op de dia**: de voet op 684 px, de meldingen van de controle 52 px boven de onderkant, de witte rand van 24 en 48 px, de marge van 72 px,
+  het resultaat naast de stappen vanaf 845 px, de kolommen van de planning. Een dia is een vaste maat van
   1280 × 720 en geen pagina; deze maten komen uit het ontwerpcanvas.
 - **Uitlijning**: het grote aanhalingsteken, het grote nummer van een tussenpagina en het
-  kerncijfer staan waar het canvas ze zet, de pay-off op de rand van het vlak.
+  kerncijfer staan waar het ontwerpcanvas ze zet, de pay-off op de onderrand van de dia.
 - **`--slide-scale`** is de schaal waarmee `slides.js` de dia op het scherm past, en
   **`--slides-nav-block`**, **`--slides-nav-inline`** en **`--slides-nav-scale`** de plek en de
   grootte die het de balk met knoppen geeft: in de marge, of kleiner in de band van de voet.
