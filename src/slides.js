@@ -538,15 +538,32 @@ function checkSlide(slide) {
   const itself = pushed.filter(({ cause }) => cause === 'own')
   const text = itself.filter(({ kind }) => kind !== 'photo' && kind !== 'photos')
   if (itself.length) fall(text.length ? text : itself, ': maak de tekst korter')
+  footWraps.set(slide, [...slide.querySelectorAll(':scope > .slide__footer > span')].some((part) => lineCount(part) > 1))
   if (!wasCurrent) slide.classList.remove('is-current')
   return findings
 }
+
+// Slides whose footer runs onto a second line: the check reports it once per chapter.
+const footWraps = new WeakMap()
 
 /** Every finding in the deck, for scripts/check.mjs and the console. */
 export function check() {
   const findings = slides.flatMap((slide, index) =>
     checkSlide(slide).map(({ message, elements }) => ({ slide: index + 1, layout: slide.dataset.layout ?? '', message, elements })),
   )
+  // A footer on two lines is its chapter's, reported where the chapter starts; without one, the deck's title.
+  const reported = new Set()
+  slides.forEach((slide, index) => {
+    const chapter = chapters[index]
+    if (!footWraps.get(slide) || reported.has(chapter)) return
+    reported.add(chapter)
+    const start = chapter ? chapters.indexOf(chapter) : 0
+    const message = chapter
+      ? `data-chapter="${chapter}" past niet in de voet: een nummer en één of twee woorden`
+      : 'de <title> past niet in de voet: maak hem korter'
+    findings.push({ slide: start + 1, layout: slides[start].dataset.layout ?? '', message, elements: [] })
+  })
+  findings.sort((a, b) => a.slide - b.slide)
   // The deck's own choices are reported with its first slide.
   const controls = document.body.dataset.controls
   if (controls !== undefined && !SIDES.includes(controls)) {

@@ -221,6 +221,16 @@ describe('the check of the deck', () => {
   before(async () => (theatre = await stage()))
   after(() => theatre.close())
 
+  it('reports a chapter too long for the footer once, where it starts', async () => {
+    const page = await theatre.open(deck([slide('band-list', list()), slide('band-list', list(), `data-chapter="2 ${long(8)}"`), slide('band-list', list())]))
+    assert.deepEqual(await findings(page), [`dia 2: data-chapter="2 ${long(8)}" past niet in de voet: een nummer en één of twee woorden`])
+  })
+
+  it('reports a title too long for the footer once', async () => {
+    const page = await theatre.open(deck([slide('band-list', list()), slide('band-list', list())], { title: long(12) }))
+    assert.deepEqual(await findings(page), ['dia 1: de <title> past niet in de voet: maak hem korter'])
+  })
+
   it('reports a page without a language with its first slide', async () => {
     const page = await theatre.open(deck([slide('band-list', list()), slide('band-list', list())]).replace(' lang="nl"', ''))
     assert.deepEqual(await findings(page), ['dia 1: het deck heeft geen taal: zet lang="nl" op <html>'])

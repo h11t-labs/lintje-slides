@@ -81,8 +81,8 @@ hij niet.
   controle meldt een deck zonder.
 - **`data-chapter`** op de eerste dia van een hoofdstuk zet het hoofdstuk in de voet, tot een dia
   een ander zet; `data-chapter=""` zet het uit, zoals op de agenda en de samenvatting. De tekst
-  staat letterlijk in de voet: een nummer en één of twee woorden (`data-chapter="2 Aanpak"`). Zet
-  het op de tussenpagina die het hoofdstuk opent.
+  staat letterlijk in de voet: een nummer en één of twee woorden (`data-chapter="2 Aanpak"`); de
+  controle meldt een voet op twee regels. Zet het op de tussenpagina die het hoofdstuk opent.
 - De voet, het embleem, de nummers in kaarten en stappen en de opsommingstekens zet het pakket
   erbij.
 
@@ -269,6 +269,7 @@ controle meldt ze.
 | `de foto heeft een alt-tekst, nu geen` | Beschrijf wat er op de foto staat. |
 | `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet het grijze vlak op zijn plek. |
 | `data-controls="…" bestaat niet` | Neem `bottom`, `top`, `left` of `right`, of haal het attribuut weg. |
+| `data-chapter="…" past niet in de voet` | Een nummer en één of twee woorden; zie [Het bestand](#het-bestand). Zonder hoofdstuk zegt `de <title> past niet in de voet` hetzelfde over de naam van het deck. |
 | `het deck heeft geen taal` | Zet `lang="nl"` op `<html>`, zoals in het sjabloon. |
 | `veld "chart": de JSON is ongeldig` | Zoek de fout in de JSON: vaak een komma te veel of te weinig, of een aanhalingsteken dat ontbreekt. |
 | `veld "chart": onbekende grafieksoort "…"` | Zet in `"kind"` een soort uit [Grafieken](#grafieken); zo ook bij `de grafiek heeft geen "kind"` en `de JSON heeft geen "chart"`. |
