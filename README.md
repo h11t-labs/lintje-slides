@@ -9,7 +9,7 @@ maken dezelfde dia's. Je presenteert in de browser en exporteert naar pdf, in li
   <a href="https://h11t-labs.github.io/lintje-slides/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/h11t-labs/lintje-slides/main/.github/assets/titeldia-donker.jpg" />
-      <img src="https://raw.githubusercontent.com/h11t-labs/lintje-slides/main/.github/assets/titeldia.jpg" alt="De titeldia van het voorbeelddeck: een foto van de Ridderzaal met de titel Begrijpelijke brieven in een blauw vlak, en het embleem van de Rijksoverheid erboven." width="880" />
+      <img src="https://raw.githubusercontent.com/h11t-labs/lintje-slides/main/.github/assets/titeldia.jpg" alt="De titeldia van het voorbeelddeck: een foto van de Ridderzaal met de titel Begrijpelijke brieven in een blauw blok, en het embleem van de Rijksoverheid erboven." width="880" />
     </picture>
   </a>
 </p>
@@ -18,12 +18,13 @@ maken dezelfde dia's. Je presenteert in de browser en exporteert naar pdf, in li
 [in donker](https://h11t-labs.github.io/lintje-slides/?mode=dark). Blader met de pijltjes; O is
 het overzicht, D wisselt licht en donker, F is volledig scherm en S de sprekersweergave.
 
-De drieëndertig indelingen staan in vijf ondergronden: foto, licht vlak, blauwe band, vol blauw en half
-beeld. De skill in [`skills/lintje-slides/`](skills/lintje-slides/SKILL.md) beschrijft ze
-allemaal, met hun velden en wanneer je welke kiest.
+De drieëndertig indelingen staan in vijf ondergronden, naar het begin van hun naam: foto
+(`photo-`), vlak (`plain-`), band (`band-`), blauw (`blue-`) en half (`half-`). De skill in
+[`skills/lintje-slides/`](skills/lintje-slides/SKILL.md) beschrijft ze allemaal, met hun velden en wanneer je welke kiest.
 [`examples/begrijpelijke-brieven.html`](examples/begrijpelijke-brieven.html) gebruikt elke
-indeling één keer; [`examples/sneller-beslissen.html`](examples/sneller-beslissen.html) is een
-kort deck met de andere grafieksoorten die op een dia passen.
+indeling één keer, met een `grouped-bar`; [`examples/sneller-beslissen.html`](examples/sneller-beslissen.html)
+is een kort deck met zes andere grafieksoorten. De eenvoudigste soorten, zoals `bar`, `line` en
+`pie`, staan in geen voorbeeld; de skill geeft van elke soort de vorm.
 
 ## Installeren
 
@@ -63,7 +64,9 @@ Een dia ziet er zo uit:
 </section>
 ```
 
-De voet, het embleem, de nummers en de opsommingstekens zet `slides.js` erbij.
+De voet, het embleem, de nummers en de opsommingstekens zet `slides.js` erbij. Het voorbeeld zet
+`data-style-version="new"` op `<html>`: dat is de nieuwe Rijkshuisstijl. Zonder tekent Lintje de
+eerdere huisstijl, die tot Lintje 1.0.0 de standaard is.
 
 ## Met een AI-assistent
 
@@ -92,6 +95,9 @@ npx lintje-slides pdf decks/brieven.html --dark     # out/brieven-dark.pdf
 npx lintje-slides bundle decks/brieven.html         # out/brieven.html, één los bestand
 ```
 
+Een deck mag je ook bij zijn naam noemen, zonder map en zonder `.html`: `npx lintje-slides check
+brieven`. `PORT=5200 npx lintje-slides serve` start de server op een andere poort.
+
 Dubbelklik een deck niet: via `file://` laadt de browser de scripts niet. Wil je een deck
 mailen of op een USB-stick zetten, maak dan een bundel: `out/<deck>.html` heeft de opmaak, de
 scripts, Lintje, RijksSans, de iconen en de foto's in zich, opent met een dubbelklik zonder
@@ -103,27 +109,28 @@ de bundel. Een favicon gaat erin; een andere `<link>` dan een stylesheet (precon
 valt weg. Staat er nog iets buiten de bundel, of ontbreekt een bestand, dan meldt de opdracht dat
 en schrijft hij geen bundel. Daarna opent hij de bundel zelf, van de schijf en zonder netwerk:
 laadt die dan nog iets, of geeft hij een fout of een melding, dan noemt hij wat misgaat en blijft
-er geen bundel staan. Hebben twee decks in het project dezelfde naam, dan
-krijgt hun bestand in `out/` de map erbij (`out/a-brieven.pdf`), ook als je er één draait; met
-alleen de naam kiest de opdracht er dan geen, geef het pad. Zonder pad nemen de opdrachten elk deck
-in de map en eronder: elk `.html`-bestand met een `<section>` met de class `slide`, buiten
-`node_modules/` en `out/`. Een andere server die de map van het project serveert, werkt ook;
-`lintje-slides serve` levert altijd de versie van Lintje die bij het pakket hoort. Hij luistert
-alleen op 127.0.0.1, antwoordt alleen aan `127.0.0.1` en `localhost`, en serveert geen
-puntbestanden (`.git`, `.env`) en geen symlink die de map uit wijst. Een deck dat niet binnen
-30 seconden laadt, bijvoorbeeld door een foto op een host die niet antwoordt, is een fout; de
-opdracht noemt wat nog openstond en gaat door met het volgende deck.
+er geen bundel staan.
+
+Zonder pad nemen de opdrachten elk deck in de map en eronder: elk `.html`-bestand met een
+`<section>` met de class `slide`, buiten `node_modules/` en `out/`. Hebben twee decks in het
+project dezelfde naam, dan krijgt hun bestand in `out/` de map erbij (`out/a-brieven.pdf`), ook als
+je er één draait; met alleen de naam kiest de opdracht er dan geen, geef het pad. Een deck dat niet
+binnen 30 seconden laadt, bijvoorbeeld door een foto op een host die niet antwoordt, is een fout;
+de opdracht noemt wat nog openstond en gaat door met het volgende deck.
+
+Een andere server die de map van het project serveert, werkt ook; `lintje-slides serve` levert
+altijd de versie van Lintje die bij het pakket hoort. Hij luistert alleen op 127.0.0.1, antwoordt
+alleen aan `127.0.0.1` en `localhost`, en serveert geen puntbestanden (`.git`, `.env`) en geen
+symlink die de map uit wijst.
 
 De pdf heeft een pagina per dia, de titel van het deck, een structuur met de taal van het deck en
 een bladwijzer per dia. Dat maakt hem leesbaar voor een screenreader, maar het is
 geen PDF/UA en niet met PAC of veraPDF gecontroleerd.
 
-De controle meldt een pagina zonder dia's, een deck zonder taal (`lang` op `<html>`), een onbekend
-thema, een onbekende indeling of veld, een `data-controls` dat geen plek is, een ontbrekend veld,
-te veel woorden of punten, een foto zonder alt-tekst of zonder `<figure>` op een beeldwand,
-opmaak in de inhoud of op de dia, een tabel zonder `<caption>` of `scope`, een grafiek met een
-verkeerde vorm, zonder `description`, met een kleurcode of van een soort die niet op een dia past,
-een label, bijschrift of voet op twee regels, en tekst die niet in zijn vak past. Een deck met
+De controle meldt wat niet bij de indeling past (de vorm van de dia, de velden, de woorden en het
+aantal punten), wat een foto, grafiek of tabel mist, opmaak in de inhoud, en tekst die niet in zijn
+vak past. Elke melding staat met wat je eraan doet in de tabel
+[Meldingen](skills/lintje-slides/SKILL.md#meldingen) van de skill. Een deck met
 meldingen krijgt geen pdf en geen bundel, maar wel zijn beelden en zijn overzicht: die zijn om
 naar te kijken. Het overzicht is dat van het deck (toets O), als één png met elke dia genummerd en
 scherp genoeg om de titels te lezen: de volgorde en de afwisseling van de ondergronden in één
@@ -143,9 +150,9 @@ waar het midden vrij is. Wil je de balk ergens anders, dan zet je `data-controls
 of `"right"` op `<body>`, of voor één keer `?controls=left` achter de URL; links en rechts staan de
 knoppen onder elkaar. Is er aan die kant geen marge, dan staat de balk toch onderaan in de band
 van de voet, want ergens anders zou hij de dia bedekken; in die band wordt hij met de dia kleiner.
-Ze faden in als je de muis beweegt of op het scherm tikt, en faden langzamer uit als de muis even
-stilstaat (niet als hij op de balk rust), als je bladert met de toetsen of een clicker, en kort
-nadat het deck opent. In de pdf staan ze nooit. In het overzicht staan alle dia's klein naast elkaar, met hun
+De balk komt in beeld als je de muis beweegt of op het scherm tikt, en verdwijnt langzaam als de
+muis even stilstaat (niet als hij op de balk rust), als je bladert met de toetsen of een clicker,
+en kort nadat het deck opent. In de pdf staat hij nooit. In het overzicht staan alle dia's klein naast elkaar, met hun
 nummer; de dia waar je bent heeft een rand en een gevuld nummer: klik er een aan, of kies met de
 pijltoetsen en Enter. Met het toetsenbord gaat het zo:
 
@@ -172,9 +179,9 @@ op dezelfde dia uit. Ga je met Terug in de browser naar een dia van vóór je la
 het scherm zoals het is en past de URL zich aan.
 
 Een foto met `loading="lazy"` laadt het deck toch meteen: het toont pas als alle foto's er zijn.
-Met Ctrl+P druk je elke dia op een eigen pagina af, met zijn vlakken, ook als het overzicht open
+Met Ctrl+P druk je elke dia op een eigen pagina af, met zijn achtergronden, ook als het overzicht open
 staat. In een contrastthema van Windows tekent het deck de randen, opsommingstekens en lijnen die
-anders een vlak of schaduw zijn in de kleuren van het systeem.
+anders een kleur of schaduw zijn in de kleuren van het systeem.
 
 ### Sprekersweergave
 
@@ -193,7 +200,7 @@ je eigen scherm, sleep het zaalvenster naar de beamer en druk daar op F.
 
 - `src/layouts.js` noemt de indelingen en hun velden. De controle en de catalogus van de skill
   lezen hem.
-- `src/slides.css` tekent de indelingen. Elke indeling is een grid over het vlak van 1280 × 720:
+- `src/slides.css` tekent de indelingen. Elke indeling is een grid over de dia van 1280 × 720:
   een langere titel duwt wat eronder staat omlaag. De kleuren zijn tokens van Lintje, dus het
   thema en de donkere modus komen uit Lintje.
 - `src/slides.js` schaalt de dia naar het scherm, bladert, zet de voet en het embleem en
@@ -208,11 +215,11 @@ controle van Lintje (`node node_modules/lintje/dist-elements/skills/lintje/check
 node_modules/lintje/dist-elements/tokens.json src/slides.css`) meldt toch vierentwintig plekken. Die
 staan er met reden:
 
-- **Plaatsen op het vlak**: de voet op 684 px, de meldingen van de controle 52 px boven de onderkant, de witte rand van 24 en 48 px, de marge van 72 px,
-  het vlak van de stappen vanaf 845 px, de kolommen van de planning. Een dia is een vast vlak van
+- **Plaatsen op de dia**: de voet op 684 px, de meldingen van de controle 52 px boven de onderkant, de witte rand van 24 en 48 px, de marge van 72 px,
+  het resultaat naast de stappen vanaf 845 px, de kolommen van de planning. Een dia is een vaste maat van
   1280 × 720 en geen pagina; deze maten komen uit het ontwerpcanvas.
 - **Uitlijning**: het grote aanhalingsteken, het grote nummer van een tussenpagina en het
-  kerncijfer staan waar het canvas ze zet, de pay-off op de rand van het vlak.
+  kerncijfer staan waar het ontwerpcanvas ze zet, de pay-off op de onderrand van de dia.
 - **`--slide-scale`** is de schaal waarmee `slides.js` de dia op het scherm past, en
   **`--slides-nav-block`**, **`--slides-nav-inline`** en **`--slides-nav-scale`** de plek en de
   grootte die het de balk met knoppen geeft: in de marge, of kleiner in de band van de voet.

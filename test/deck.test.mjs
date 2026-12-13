@@ -98,6 +98,29 @@ describe('a deck', () => {
       assert.equal(await page.locator('.slides-nav__mode').evaluate((button) => button.pressed), true)
     })
 
+    it('light from the URL on a dark deck', async () => {
+      const page = await theatre.open(DECK.replace('data-mode="light"', 'data-mode="dark"'), { query: '?mode=light' })
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'light')
+    })
+
+    it('the focus of a photo with only its place from the left', async () => {
+      const page = await theatre.open(deck([slide('photo-panel', `<img data-field="photo" src="${PHOTO}" alt="Een foto" data-focus="20" />`)]))
+      assert.equal(await page.locator('img[data-focus]').evaluate((img) => img.style.objectPosition), '20% 50%')
+    })
+
+    it('no step from a key typed in a field', async () => {
+      const page = await theatre.open(DECK)
+      await page.evaluate(() => document.body.append(Object.assign(document.createElement('input'), { className: 'proef' })))
+      await page.locator('input.proef').focus()
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('Space')
+      // A step moves the URL at once.
+      await page.waitForTimeout(100)
+      assert.equal(new URL(page.url()).hash, '')
+      assert.equal(await count(page), '1 / 5')
+      assert.equal(await page.locator('input.proef').inputValue(), ' ')
+    })
+
     it('no theme from the URL that does not exist', async () => {
       const page = await theatre.open(DECK, { query: '?theme=politie' })
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'rijksoverheid')

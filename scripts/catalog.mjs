@@ -15,8 +15,11 @@ const KINDS = {
 function field(name, spec) {
   const kind = spec.kind === 'photos' ? `${spec.count} ${KINDS.photos} (elk een \`<figure>\`, een bijschrift op één regel)` : KINDS[spec.kind]
   const parts = spec.parts?.replace(/<[a-z0-9]+>/g, (tag) => `\`${tag}\``)
+  // The number of points or rows, as the check counts them.
+  const [least, most] = spec.items ?? []
+  const items = spec.items && (spec.kind === 'table' ? `≤ ${most} rijen` : least === most ? `${most} punten` : `${least} ${most - least === 1 ? 'of' : 'tot'} ${most} punten`)
   const words = spec.words && (spec.words === 1 ? 'één woord' : `≤ ${spec.words} woorden`)
-  const limits = [parts, words].filter(Boolean).join(', ')
+  const limits = [items, parts, words].filter(Boolean).join(', ')
   return `\`${name}\`${spec.required ? '' : ' (mag weg)'}: ${kind}${limits ? `; ${limits}` : ''}`
 }
 
