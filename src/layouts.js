@@ -4,9 +4,10 @@
 // A field is `[data-field]` inside the slide; the title is always the slide's `<h1>`.
 // kind: 'text' (p, ul, ol, h3, strong; a list needs `items`), 'photo' (one img with alt),
 // 'photos' (`count` figures, each an img with alt and an optional figcaption), 'chart'
-// (a lintje-chart), 'table' (a table with a caption), 'label' (a few words on one line).
+// (a lintje-chart), 'table' (a table with a caption), 'label' (a few words on one line). `glyph`
+// is a big figure whose row gives way to the text below it: the check looks at its ink, not its box.
 
-/** @typedef {{ kind: string, required?: boolean, items?: [number, number], count?: number, words?: number, parts?: string }} Field */
+/** @typedef {{ kind: string, required?: boolean, items?: [number, number], count?: number, words?: number, parts?: string, glyph?: boolean }} Field */
 /** @typedef {{ name: string, ground: string, use: string, footer?: boolean, logo?: boolean, title?: string, titleWords?: number, fields: Record<string, Field> }} Layout */
 
 const photo = { kind: 'photo', required: true }
@@ -97,7 +98,7 @@ export const LAYOUTS = {
   'plain-divider': {
     name: 'Vlak · Tussenpagina met nummer', ground: 'Vlak',
     use: 'Het begin van een hoofdstuk, zonder foto: een groot nummer.',
-    fields: { number: { kind: 'label', required: true, words: 1 }, label: { kind: 'label', words: 3 }, text: { kind: 'text', words: 24 } },
+    fields: { number: { kind: 'label', required: true, words: 1, glyph: true }, label: { kind: 'label', words: 3 }, text: { kind: 'text', words: 24 } },
   },
   'plain-three-cards': {
     name: 'Vlak · Drie kaarten', ground: 'Vlak',
@@ -181,7 +182,7 @@ export const LAYOUTS = {
   'blue-divider': {
     name: 'Blauw · Tussenpagina met nummer', ground: 'Blauw',
     use: 'Het begin van een hoofdstuk, zonder foto: een groot nummer op blauw.',
-    fields: { number: { kind: 'label', required: true, words: 1 }, label: { kind: 'label', words: 3 }, text: { kind: 'text', words: 24 } },
+    fields: { number: { kind: 'label', required: true, words: 1, glyph: true }, label: { kind: 'label', words: 3 }, text: { kind: 'text', words: 24 } },
   },
   'blue-three-points': {
     name: 'Blauw · Drie punten', ground: 'Blauw',

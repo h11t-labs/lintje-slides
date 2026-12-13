@@ -319,6 +319,37 @@ function overflows(element) {
   return element.scrollHeight > element.clientHeight + slack || element.scrollWidth > element.clientWidth + slack
 }
 
+// The lines a text stands on: the text of an element wraps where its line boxes differ.
+function lineCount(element) {
+  const bottoms = []
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  const range = document.createRange()
+  while (walker.nextNode()) {
+    range.selectNodeContents(walker.currentNode)
+    for (const rect of range.getClientRects()) {
+      if (rect.width && !bottoms.some((bottom) => Math.abs(bottom - rect.bottom) < rect.height / 2)) bottoms.push(rect.bottom)
+    }
+  }
+  return bottoms.length
+}
+
+// Where the ink of a one-line text stands, from the font's own measures: its line box is larger.
+function inkBox(element, scale) {
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  const line = range.getBoundingClientRect()
+  const context = (inkBox.context ??= document.createElement('canvas').getContext('2d'))
+  context.font = getComputedStyle(element).font
+  const measure = context.measureText(element.textContent.trim())
+  const baseline = line.top + measure.fontBoundingBoxAscent * scale
+  return {
+    top: baseline - measure.actualBoundingBoxAscent * scale,
+    bottom: baseline + measure.actualBoundingBoxDescent * scale,
+    left: line.left - measure.actualBoundingBoxLeft * scale,
+    right: line.left + measure.actualBoundingBoxRight * scale,
+  }
+}
+
 function checkSlide(slide) {
   const findings = []
   const report = (message, ...elements) => findings.push({ message, elements: elements.filter(Boolean) })
@@ -336,15 +367,12 @@ function checkSlide(slide) {
   else if (!titles[0].textContent.trim()) report('de titel is leeg')
 
   // One cause, one finding: what the words, the box and the points of a field say comes together.
-  const fits = new Map()
-  const fit = (owner) => {
-    if (!fits.has(owner)) fits.set(owner, { tight: false, tightPoints: [], off: false, offPoints: [] })
-    return fits.get(owner)
-  }
+  const over = new Map()
   const limit = (owner, max) => {
-    if (max && words(owner) > max) fit(owner).words = [words(owner), max]
+    if (max && words(owner) > max) over.set(owner, [words(owner), max])
   }
-  if (titles.length === 1) limit(titles[0], layout.titleWords ?? 16)
+  const title = titles.length === 1 ? titles[0] : null
+  if (title) limit(title, layout.titleWords ?? 16)
 
   const seen = new Set()
   const unmeasured = new Set()
@@ -391,60 +419,125 @@ function checkSlide(slide) {
     const style = authored.has(node) ? authored.get(node).style : node.getAttribute('style')
     if (style !== null) report(`<${node.tagName.toLowerCase()} style>: de opmaak komt uit de indeling`, node)
   }
-  // What does not fit: a box that overflows, or a field past the frame.
+  // What does not fit: a box that overflows, a label on more lines than one, or a field past the frame.
   const wasCurrent = slide.classList.contains('is-current')
   slide.classList.add('is-current')
+  // Being current starts the slide's entrance, which moves and clips what it opens: measure where it ends.
+  for (const animation of slide.getAnimations({ subtree: true })) {
+    if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
+  }
   const frame = slide.getBoundingClientRect()
   const scale = frame.width / 1280
   const bottom = frame.top + (layout.footer === false ? 720 : 672) * scale
-  for (const element of slide.querySelectorAll(':scope > h1, :scope > [data-field], [data-field] li, [data-field] figure')) {
-    const field = element.closest('[data-field]')?.dataset.field
-    if (field && !layout.fields[field]) continue
-    const owner = element.matches('h1, [data-field]') ? element : element.closest('[data-field]')
-    // The layout is drawn for its own number of points and tags, and only for a field in the slide.
-    if (unmeasured.has(owner) || owner.parentElement !== slide) continue
-    const box = element.getBoundingClientRect()
-    const state = fit(owner)
-    if (overflows(element) || box.right > frame.right - 24 * scale + 1 || box.top < frame.top - 1) {
-      if (element === owner) state.tight = true
-      else state.tightPoints.push(element)
+  const specOf = (owner) => (owner === title ? null : layout.fields[owner.dataset.field])
+  const measure = () => {
+    const states = new Map()
+    const state = (owner) => {
+      if (!states.has(owner)) states.set(owner, { tight: false, tightPoints: [], off: false, offPoints: [], lines: false, captions: [] })
+      return states.get(owner)
     }
-    // A field that fits its own box but stands past the frame was pushed there by the text above it.
-    else if (box.bottom > bottom + 1) {
-      if (element === owner) state.off = true
-      else state.offPoints.push(element)
+    for (const element of slide.querySelectorAll(':scope > h1, :scope > [data-field], [data-field] li, [data-field] figure, [data-field] figcaption')) {
+      const field = element.closest('[data-field]')?.dataset.field
+      if (field && !layout.fields[field]) continue
+      const owner = element.matches('h1, [data-field]') ? element : element.closest('[data-field]')
+      // The layout is drawn for its own number of points and tags, and only for a field in the slide.
+      if (unmeasured.has(owner) || owner.parentElement !== slide || specOf(owner)?.glyph) continue
+      const here = state(owner)
+      // A caption is a small label under its photo, on one line.
+      if (element.matches('figcaption')) {
+        if (lineCount(element) > 1) here.captions.push(element)
+        continue
+      }
+      const box = element.getBoundingClientRect()
+      if (overflows(element) || box.right > frame.right - 24 * scale + 1 || box.top < frame.top - 1) {
+        if (element === owner) here.tight = true
+        else here.tightPoints.push(element)
+      }
+      // A field that fits its own box but stands past the frame was pushed there.
+      else if (box.bottom > bottom + 1) {
+        if (element === owner) here.off = true
+        else here.offPoints.push(element)
+      }
+      if (element === owner && specOf(owner)?.kind === 'label' && lineCount(element) > 1) here.lines = true
     }
+    return states
   }
+  const troubled = (state) => state && (state.tight || state.tightPoints.length || state.off || state.offPoints.length)
+  const states = measure()
+  // Whether the title is the cause: with a title of one word, does the field fit?
+  const byTitle = new Set()
+  const suspects = [...states].filter(([owner, state]) => owner !== title && troubled(state)).map(([owner]) => owner)
+  if (title && suspects.length && words(title) > 1) {
+    const html = title.innerHTML
+    title.textContent = 'Titel'
+    const short = measure()
+    title.innerHTML = html
+    for (const owner of suspects) if (!troubled(short.get(owner))) byTitle.add(owner)
+  }
+  // A big figure in a row that gives way to the text below: what counts is whether it touches that text.
+  for (const [field, spec] of Object.entries(layout.fields)) {
+    const element = spec.glyph && slide.querySelector(`:scope > [data-field="${field}"]`)
+    if (!element || unmeasured.has(element)) continue
+    const ink = inkBox(element, scale)
+    const touched = [...slide.querySelectorAll(':scope > h1, :scope > [data-field]')].filter((other) => {
+      if (other === element || other.matches('img')) return false
+      const box = other.getBoundingClientRect()
+      return box.left < ink.right && box.right > ink.left && box.top < ink.bottom - 1 && box.bottom > ink.top
+    })
+    const names = touched.map((other) => (other === title ? 'de titel' : `veld "${other.dataset.field}"`))
+    if (touched.length) report(`veld "${field}" raakt ${and(names)}: maak de titel of de tekst korter`, element, ...touched)
+    else if (ink.top < frame.top - 1 || ink.right > frame.right - 24 * scale + 1) report(`veld "${field}" past niet: maak het korter`, element)
+  }
+  // What to do about a field that does not fit, by what it holds.
+  const ADVICE = { photos: 'maak de bijschriften korter', table: 'minder rijen of kortere cellen' }
   const pushed = []
   let long = null
-  for (const [owner, state] of fits) {
-    const title = owner.matches('h1')
-    const label = title ? 'de titel' : `veld "${owner.dataset.field}"`
+  for (const [owner, state] of states) {
+    const isTitle = owner === title
+    const kind = specOf(owner)?.kind
+    const label = isTitle ? 'de titel' : `veld "${owner.dataset.field}"`
     const points = (list, one, more) =>
       list.length === 1 ? `een punt in "${owner.dataset.field}" ${one}` : `${list.length} punten in "${owner.dataset.field}" ${more}`
-    const count = state.words ? `${state.words[0]} woorden, hoogstens ${state.words[1]}` : ''
-    if (state.tight || (state.words && state.tightPoints.length)) {
-      report(`${label} past niet${count && ` (${count})`}: maak de tekst korter`, owner, ...state.tightPoints)
+    const excess = over.get(owner)
+    const count = excess ? `${excess[0]} woorden, hoogstens ${excess[1]}` : ''
+    const advice = byTitle.has(owner) ? 'maak de titel of de tekst korter' : (ADVICE[kind] ?? 'maak de tekst korter')
+    if (kind === 'chart' && (state.tight || (state.off && !byTitle.has(owner)))) {
+      report(`${label} is te hoog voor de dia: minder rijen of een andere soort`, owner)
+    } else if (state.tight || (excess && state.tightPoints.length)) {
+      report(`${label} past niet${count && ` (${count})`}: ${advice}`, owner, ...state.tightPoints)
     } else if (state.tightPoints.length) {
-      report(`${points(state.tightPoints, 'past', 'passen')} niet: maak de tekst korter`, ...state.tightPoints)
+      report(`${points(state.tightPoints, 'past', 'passen')} niet: ${advice}`, ...state.tightPoints)
+    } else if (state.lines) {
+      report(`${label} is één regel${count && ` (${count})`}: maak het korter`, owner)
+    } else if (state.captions.length) {
+      const many = state.captions.length > 1
+      report(`${many ? `${state.captions.length} bijschriften` : 'een bijschrift'} in "${owner.dataset.field}" ${many ? 'zijn' : 'is'} langer dan één regel: maak ${many ? 'ze' : 'het'} korter`, ...state.captions)
     } else {
-      if (state.words && title) long = { message: `de titel heeft hoogstens ${state.words[1]} woorden, nu ${state.words[0]}`, owner }
-      else if (state.words) report(`${label}: hoogstens ${state.words[1]} woorden, nu ${state.words[0]}`, owner)
+      if (excess && isTitle) long = { message: `de titel heeft hoogstens ${excess[1]} woorden, nu ${excess[0]}`, owner }
+      else if (excess) report(`${label}: hoogstens ${excess[1]} woorden, nu ${excess[0]}`, owner)
+      const cause = isTitle || byTitle.has(owner) ? 'title' : 'own'
       if (state.off && owner === long?.owner) continue
-      if (state.off) pushed.push({ name: label, elements: [owner] })
-      else if (state.offPoints.length) pushed.push({ name: points(state.offPoints, '', '').trim(), elements: state.offPoints, many: state.offPoints.length > 1 })
+      if (state.off) pushed.push({ name: label, elements: [owner], cause, kind })
+      else if (state.offPoints.length) pushed.push({ name: points(state.offPoints, '', '').trim(), elements: state.offPoints, many: state.offPoints.length > 1, cause, kind })
     }
   }
-  // Everything past the frame was pushed there by the same text above it: a title past its words
-  // is that text.
-  const tail = long ? '' : ': de titel of de tekst erboven is te lang'
-  if (long && !pushed.length) report(long.message, long.owner)
-  if (pushed.length) {
-    const names = pushed.map(({ name }) => name)
-    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} en ${names.at(-1)}` : names[0]
-    const verb = pushed.length > 1 || pushed[0].many ? 'vallen' : 'valt'
-    report(`${long ? `${long.message}: ` : ''}${list} ${verb} van de dia${tail}`, long?.owner, ...pushed.flatMap(({ elements }) => elements))
+  // A field that is not measured still has its words.
+  for (const [owner, [count, max]] of over) {
+    if (!states.has(owner)) report(`veld "${owner.dataset.field}": hoogstens ${max} woorden, nu ${count}`, owner)
   }
+  const fall = (list, tail, lead = '', ...more) => {
+    const names = and(list.map(({ name }) => name))
+    const verb = list.length > 1 || list[0].many ? 'vallen' : 'valt'
+    report(`${lead}${names} ${verb} van de dia${tail}`, ...more, ...list.flatMap(({ elements }) => elements))
+  }
+  // Everything the title pushes past the frame stands in one finding, with its words if it has too many.
+  const pushedByTitle = pushed.filter(({ cause }) => cause === 'title')
+  if (pushedByTitle.length) fall(pushedByTitle, long ? '' : ': maak de titel korter', long ? `${long.message}: ` : '', long?.owner)
+  else if (long) report(long.message, long.owner)
+  // The rest stands where the layout puts it, and is too long itself; a photo there is pushed by that text.
+  const itself = pushed.filter(({ cause }) => cause === 'own')
+  const text = itself.filter(({ kind }) => kind !== 'photo' && kind !== 'photos')
+  if (itself.length) fall(text.length ? text : itself, ': maak de tekst korter')
   if (!wasCurrent) slide.classList.remove('is-current')
   return findings
 }

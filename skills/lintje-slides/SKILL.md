@@ -241,10 +241,16 @@ controle meldt ze.
 | melding | wat je doet |
 |---|---|
 | `veld "…" past niet: maak de tekst korter` | Schrap woorden, of kies een indeling met meer ruimte. Een kleinere letter bestaat niet. Met `(67 woorden, hoogstens 60)` erachter weet je hoeveel eraf moet. |
+| `veld "…" past niet: maak de titel of de tekst korter` | De titel neemt de ruimte van het veld: met een korte titel past het wel. Kort de titel in, of het veld. |
+| `veld "…" is één regel: maak het korter` | Een label, zoals een bron, staat op één regel: schrap woorden tot het past. |
+| `bijschriften in "…" zijn langer dan één regel` | Een bijschrift is een kort label onder de foto: een plek of een naam. |
+| `veld "chart" is te hoog voor de dia: minder rijen of een andere soort` | De grafiek zelf is te groot voor zijn vak, wat de titel ook zegt: neem minder rijen of punten, of een soort die minder ruimte vraagt. |
+| `veld "number" raakt …: maak de titel of de tekst korter` | Het grote nummer van de tussenpagina krijgt de ruimte die de titel en de tekst eronder overlaten: kort een van beide in. |
 | `de titel past niet: maak de tekst korter` | De titel is langer dan zijn vak, ook als hij binnen zijn woorden blijft: lange woorden vullen de blauwe band eerder. Kort hem in. |
 | `3 punten in "…" passen niet: maak de tekst korter` | Hetzelfde, voor de punten in dat veld die te lang zijn. |
 | `veld "…": hoogstens … woorden, nu …` | De tekst past nog, maar is langer dan de indeling toelaat: schrap woorden. |
-| `… vallen van de dia: de titel of de tekst erboven is te lang` | De genoemde velden en punten zijn weggeduwd, ook een foto: maak de titel of het tekstveld erboven korter. Op de titeldia is het bijna altijd de titel. |
+| `… vallen van de dia: maak de titel korter` | De titel duwt de genoemde velden en punten weg, ook een foto: met een korte titel passen ze weer. |
+| `… vallen van de dia: maak de tekst korter` | De genoemde velden staan op hun plek, maar de tekst erin is te lang voor de dia: schrap woorden. |
 | `de titel heeft hoogstens … woorden, nu …` | Kort de titel in; op de titeldia gaat de rest in de ondertitel. Met `: … vallen van de dia` erachter duwt de titel die velden weg: ze passen weer als de titel korter is. |
 | `de dia heeft één <h1> als titel, nu …` of `de titel is een <h1>, nu een <h2>` | Geef de dia precies één `<h1>`, direct in de `<section>`. |
 | `veld "…" is een <…>, nu …` | Zet in het veld het element dat de indeling vraagt: een `<img>` voor een foto, een `<lintje-chart>` voor een grafiek, een `<table>` voor een tabel. |

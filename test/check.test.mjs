@@ -78,13 +78,23 @@ const CASES = [
   ['a photo that does not load', slide('photo-panel', panel(img('src="/bestaat-niet.jpg" alt="Een foto"'))), ['veld "photo": de foto /bestaat-niet.jpg laadt niet']],
   ['the photos of a wall', slide('photo-wall', wall(4)), []],
   ['photos of a wall without their figures', slide('photo-wall', `<div data-field="photos">${`<img src="${PHOTO}" alt="Een foto" />`.repeat(4)}</div>`), ['veld "photos": elke foto staat in een eigen <figure>']],
+  ['captions longer than a line', slide('photo-wall', `<div data-field="photos">${`<figure><img src="${PHOTO}" alt="Een foto" /><figcaption>${words(30)}</figcaption></figure>`.repeat(4)}</div>`), ['4 bijschriften in "photos" zijn langer dan één regel: maak ze korter']],
+  // The title of a quote on a photo is hidden: the quote itself is what is too long.
+  ['a quote on a photo that is too long', slide('photo-quote', `<img data-field="photo" src="${PHOTO}" alt="Een foto" /><blockquote data-field="quote"><p>${words(40)}</p></blockquote><p data-field="source">Een naam</p>`), ['veld "quote" en veld "source" vallen van de dia: maak de tekst korter']],
   ['a photo too few', slide('photo-wall', wall(3)), [`veld "photos" heeft 4 foto's, nu 3`]],
   ['a title slide without a photo', slide('blue-title', '<h1>Een titel</h1><p data-field="subtitle">Een ondertitel</p>'), []],
+  // The number of a divider gives way to the text below; what counts is whether it touches it.
+  ['a divider with a full title and text', slide('plain-divider', `<span data-field="number">1</span><p data-field="label">Een label</p><h1>${words(11)}</h1><p data-field="text">${words(23)}</p>`), []],
+  ['a divider on blue with a full title and text', slide('blue-divider', `<span data-field="number">1</span><p data-field="label">Een label</p><h1>${words(11)}</h1><p data-field="text">${words(23)}</p>`), []],
+  ['a divider whose title pushes into the number', slide('plain-divider', `<span data-field="number">1</span><p data-field="label">Een label</p><h1>${words(16)}</h1><p data-field="text">${words(24)}</p>`), ['veld "number" raakt veld "label": maak de titel of de tekst korter']],
   ['a chapter on blue, without a photo', slide('blue-divider', '<span data-field="number">1</span><h1>Een hoofdstuk</h1>'), []],
   ['a closing without a photo', slide('blue-closing', '<h1>Bedankt</h1><p data-field="text">Een zin.</p><div data-field="contact"><p>Een naam</p></div>'), []],
 
   ['a chart field without a chart', slide('band-chart', '<div data-field="chart"><p>Een zin.</p></div>'), ['veld "chart" is een <lintje-chart>, nu geen']],
   ['a chart of its shape', slide('band-chart', chart({ kind: 'dumbbell', fromLabel: '2025', toLabel: '2026', rows: [{ label: 'Noord', from: 210, to: 130 }] })), []],
+  // A chart stands where the grid puts it: a title above it does not push it.
+  ['a chart too high for the slide', slide('band-chart', chart({ kind: 'heatmap', columnLabels: ['A', 'B', 'C', 'D', 'E'], rowLabels: ['1', '2', '3', '4', '5', '6', '7', '8'], values: Array.from({ length: 8 }, () => [1, 2, 3, 4, 5]) })), ['veld "chart" is te hoog voor de dia: minder rijen of een andere soort']],
+  ['a source on two lines', slide('band-chart', `${chart({ kind: 'bar', labels: ['A'], values: [1], color: 'sky-blue' })}<p data-field="source">${long(8)}</p>`), ['veld "source" is één regel: maak het korter']],
   ['a chart whose JSON does not parse', slide('band-chart', chart('{ "chart": { "kind": "bar", }')), ['veld "chart": de JSON is ongeldig']],
   ['a chart without its chart', slide('band-chart', chart('{ "description": "Een grafiek" }')), ['veld "chart": de JSON heeft geen "chart"']],
   ['a chart without a kind', slide('band-chart', chart({ labels: ['A'], values: [1] })), ['veld "chart": de grafiek heeft geen "kind"']],
@@ -140,11 +150,13 @@ const CASES = [
   ['two points that do not fit', slide('plain-three-cards', cards([words(27), words(27), 'Een zin.'])), ['2 punten in "cards" passen niet: maak de tekst korter']],
   ['a title that does not fit', slide('plain-three-cards', `<h1>${long(10)}</h1>${cards(['Een zin.', 'Een zin.', 'Een zin.'])}`), ['de titel past niet: maak de tekst korter']],
   ['a title that runs off the top of the band', slide('band-list', `<h1>${long(16)}</h1>${list()}`), ['de titel past niet: maak de tekst korter']],
+  // A long title takes the room of the field below: a title of one word would let it fit.
+  ['a title that leaves a field too little room', slide('half-photo-left', `<h1>${long(5)}</h1><img data-field="photo" src="${PHOTO}" alt="Een foto" /><div data-field="text"><p>${words(20)}</p><ul><li>${words(12)}</li><li>${words(12)}</li><li>${words(12)}</li></ul></div>`), ['veld "text" past niet: maak de titel of de tekst korter']],
   ['a title past its words that does not fit', slide('plain-three-cards', `<h1>${words(40)}</h1>${cards(['Een zin.', 'Een zin.', 'Een zin.'])}`), ['de titel past niet (40 woorden, hoogstens 16): maak de tekst korter']],
   // Everything a long title pushes off the slide stands in one finding.
   ['a title past its words that pushes the rest off the slide', slide('photo-title', `<img data-field="photo" src="${PHOTO}" alt="Een foto" /><h1>${long(16)}</h1><p data-field="subtitle">Een ondertitel</p>`), ['de titel heeft hoogstens 4 woorden, nu 16: veld "photo" en veld "subtitle" vallen van de dia']],
   ['a title past its words that pushes the rest off a title slide without a photo', slide('blue-title', `<h1>${long(16)}</h1><p data-field="subtitle">Een ondertitel</p>`), ['de titel heeft hoogstens 4 woorden, nu 16: veld "subtitle" valt van de dia']],
-  ['a title that pushes the rest off the slide', slide('blue-statement', `<h1>${long(12)}</h1><p data-field="question">Een vraag.</p>`), ['de titel en veld "question" vallen van de dia: de titel of de tekst erboven is te lang']],
+  ['a title that pushes the rest off the slide', slide('blue-statement', `<h1>${long(12)}</h1><p data-field="question">Een vraag.</p>`), ['de titel en veld "question" vallen van de dia: maak de titel korter']],
 ]
 
 describe('the check of a slide', () => {
