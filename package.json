@@ -20,7 +20,8 @@
     "cli",
     "src",
     "examples",
-    "skills"
+    "skills",
+    "NOTICE.md"
   ],
   "exports": {
     "./slides.css": "./src/slides.css",

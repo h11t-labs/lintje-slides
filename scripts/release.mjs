@@ -19,6 +19,15 @@ if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) {
   process.exit(2)
 }
 
+// A version that is not higher would put its section in the wrong place and fail only at the tag.
+const parts = (text) => /^(\d+)\.(\d+)\.(\d+)/.exec(text)?.slice(1).map(Number) ?? [0, 0, 0]
+const current = JSON.parse(readFileSync('package.json', 'utf8')).version
+const order = parts(version).map((n, i) => n - parts(current)[i]).find((d) => d !== 0) ?? 0
+if (order <= 0) {
+  console.error(`${version} is not higher than ${current}, the version in package.json`)
+  process.exit(1)
+}
+
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 if (git('status', '--porcelain')) {
   console.error('the working tree is not clean; commit or set aside the changes first')
@@ -110,13 +119,21 @@ const linkLines = changelog
           : `${REPOSITORY}/releases/tag/v${version}`
       }\n`,
   )
-writeFileSync('CHANGELOG.md', changelog.slice(0, head) + body + linkLines.replace(/^\n/, ''))
-
-execFileSync('npm', ['version', version, '--no-git-tag-version'], { stdio: 'ignore' })
-if (files.length) git('rm', '-q', ...files.map(({ name }) => `${CHANGES}/${name}`))
-git('add', 'CHANGELOG.md', 'package.json', 'package-lock.json')
-git('commit', '-m', `Release ${version}`)
+// From the first write on, a failure puts the tree back, so a second try starts clean.
+try {
+  writeFileSync('CHANGELOG.md', changelog.slice(0, head) + body + linkLines.replace(/^\n/, ''))
+  execFileSync('npm', ['version', version, '--no-git-tag-version'], { stdio: 'pipe' })
+  if (files.length) git('rm', '-q', ...files.map(({ name }) => `${CHANGES}/${name}`))
+  git('add', 'CHANGELOG.md', 'package.json', 'package-lock.json')
+  execFileSync('git', ['commit', '-q', '-m', `Release ${version}`], { stdio: 'pipe' })
+} catch (error) {
+  git('reset', '-q', '--hard', 'HEAD')
+  const reason = String(error.stderr || error.stdout || error.message).trim()
+  console.error(`the release failed and the working tree is as it was:\n${reason}`)
+  process.exit(1)
+}
+// The tag goes on the release commit itself: anything merged after it is not in its changelog.
 console.log(
-  `Release ${version} is committed on ${git('branch', '--show-current')}. Get it onto main, then tag it there:\n` +
-    `  git fetch origin && git tag v${version} origin/main && git push origin v${version}`,
+  `Release ${version} is committed on ${git('branch', '--show-current')}. Get it onto main, then tag that commit:\n` +
+    `  git fetch origin && git tag v${version} "$(git log origin/main -1 --format=%H -E --grep='^Release ${version.replaceAll('.', '\\.')}( |$)')" && git push origin v${version}`,
 )

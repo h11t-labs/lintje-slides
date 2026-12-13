@@ -9,6 +9,10 @@ on:
   workflow_dispatch:
   workflow_call:
 
+# npm ci runs scripts of others; nothing here needs to write.
+permissions:
+  contents: read
+
 jobs:
   # The supported Node versions side by side, each with Chromium; one also runs the deck and the
   # bundle in WebKit, the engine of Safari, where a bundle opens with a double click on a Mac.
@@ -43,7 +47,9 @@ jobs:
           npm pack --dry-run --json > pack.json
           node -e "
             const files = require('./pack.json')[0].files.map((f) => f.path)
-            const needed = ['bin/lintje-slides.mjs', 'cli/server.mjs', 'src/slides.css', 'src/slides.js', 'src/layouts.js', 'skills/lintje-slides/SKILL.md', 'skills/lintje-slides/layouts.md', 'LICENSE']
+            const cli = require('fs').readdirSync('cli').filter((f) => f.endsWith('.mjs')).map((f) => 'cli/' + f)
+            // README and the skill point to the examples; a deck loads the rest.
+            const needed = ['bin/lintje-slides.mjs', ...cli, 'src/slides.css', 'src/slides.js', 'src/layouts.js', 'skills/lintje-slides/SKILL.md', 'skills/lintje-slides/layouts.md', 'examples/begrijpelijke-brieven.html', 'examples/sneller-beslissen.html', 'examples/photos/placeholder.svg', 'LICENSE', 'NOTICE.md']
             const missing = needed.filter((f) => !files.includes(f))
             if (missing.length) throw new Error('missing from the package: ' + missing.join(', '))
           "

@@ -1,0 +1,15 @@
+# A new Lintje or Playwright becomes a pull request, so check.yml runs the whole check on it;
+# without this, a fix in Lintje reaches the slides only when someone remembers.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      lintje-and-playwright:
+        patterns: ['lintje', 'playwright']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

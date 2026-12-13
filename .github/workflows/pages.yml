@@ -3,27 +3,27 @@
 # without findings, so a broken example fails here instead of going online.
 name: Pages
 
-# The deck online is the one of the latest release: a version tag (v0.4.0) puts it there. "Run
-# workflow" puts the current main online by hand.
+# The deck online is the one of the latest release: release.yml calls this workflow once the
+# release has succeeded, so a failed release puts nothing online. "Run workflow" puts the current
+# main online by hand.
 on:
-  push:
-    tags: ['v*']
+  workflow_call:
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-# A newer push replaces the one that waits; a deployment that runs, finishes.
-concurrency:
-  group: pages
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
   deploy:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # A newer run replaces the one that waits; a deployment that runs, finishes.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
