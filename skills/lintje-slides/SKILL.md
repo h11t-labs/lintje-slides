@@ -36,7 +36,8 @@ hij niet.
    hebt bekeken en goedgekeurd.
 5. **Exporteer** met `npx lintje-slides pdf decks/<naam>.html`, en met `--dark` voor de donkere
    versie. `npx lintje-slides bundle decks/<naam>.html` maakt `out/<naam>.html`: het deck als
-   één los bestand dat zonder server opent, om te mailen of mee te nemen. Bekijken in de browser
+   één los bestand dat zonder server opent, om te mailen of mee te nemen; de opdracht opent hem
+   eerst zelf zonder netwerk en schrijft hem niet als er dan iets misgaat. Bekijken in de browser
    kan met `npx lintje-slides serve`. Heet een ander deck in het project ook zo, geef dan het pad:
    met alleen de naam kiest de opdracht er geen, en de uitvoer krijgt de map erbij
    (`out/decks-<naam>.pdf`).

@@ -27,6 +27,9 @@ export const types = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon',
 }
 
 /** The file a URL path serves, or null outside the mounts. */

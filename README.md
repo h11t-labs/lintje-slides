@@ -98,8 +98,12 @@ scripts, Lintje, RijksSans, de iconen en de foto's in zich, opent met een dubbel
 server of internet, en doet alles wat het deck via de server doet, de sprekersweergave ook. Van
 Lintje gaat alleen mee wat het deck tekent, de grafiek alleen als er een is; de rest van de
 grootte zijn vooral de foto's. Een foto van het web gaat er ook in; van een foto gaat alleen de
-`src` mee, niet `srcset`. Staat er nog iets buiten de bundel, of ontbreekt een bestand, dan meldt
-de opdracht dat en schrijft hij geen bundel. Hebben twee decks in het project dezelfde naam, dan
+`src` mee, niet `srcset`. De emblemen van alle zes thema's gaan mee, dus `?theme=` werkt ook in
+de bundel. Een favicon gaat erin; een andere `<link>` dan een stylesheet (preconnect, canonical)
+valt weg. Staat er nog iets buiten de bundel, of ontbreekt een bestand, dan meldt de opdracht dat
+en schrijft hij geen bundel. Daarna opent hij de bundel zelf, van de schijf en zonder netwerk:
+laadt die dan nog iets, of geeft hij een fout of een melding, dan noemt hij wat misgaat en blijft
+er geen bundel staan. Hebben twee decks in het project dezelfde naam, dan
 krijgt hun bestand in `out/` de map erbij (`out/a-brieven.pdf`), ook als je er één draait; met
 alleen de naam kiest de opdracht er dan geen, geef het pad. Zonder pad nemen de opdrachten elk deck
 in de map en eronder: elk `.html`-bestand met een `<section>` met de class `slide`, buiten

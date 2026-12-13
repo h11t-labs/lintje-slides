@@ -1,7 +1,7 @@
 // The command in a project of its own, as someone who installed the package runs it: which decks it
 // finds, what check, pdf and bundle print and write, and when they refuse.
 import assert from 'node:assert/strict'
-import { cp, mkdtemp, readFile, readdir, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, readdir, symlink, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { execFile, spawn } from 'node:child_process'
 import { request } from 'node:http'
@@ -212,6 +212,36 @@ describe('lintje-slides', () => {
       assert.equal(existsSync(join(folder.dir, 'out/fout.html')), false)
     })
 
+    // Each a deck that HTML allows and the bundle once took in only in part, without a word.
+    const png = Buffer.from(PHOTO.split(',')[1], 'base64')
+    const photoSlide = (img) => slide('photo-panel', `${img}<p data-field="text">Een zin.</p>`)
+    const decks = [
+      ['without <head> and </body>', deck([slide('band-list', list()), photoSlide('<img data-field="photo" src="foto.png" alt="Een foto" />')]).replace(/<\/?head>/g, '').replace('</body>', '')],
+      ['with a src in capitals and without quotes', deck([slide('band-list', list()), photoSlide('<IMG data-field="photo" SRC=foto.png alt="Een foto" />')])],
+      ['with @import "…" and url() in its own <style>', GOOD.replace('</head>', '<style>@import "eigen.css"; body { background-image: url(foto.png) }</style></head>')],
+      ['with an icon and a preconnect', GOOD.replace('</head>', '<link rel="icon" href="foto.png" /><link rel="preconnect" href="https://example.com" /></head>')],
+    ]
+    for (const [what, html] of decks) {
+      it(`takes in all of a deck ${what}`, async () => {
+        await mkdir(join(folder.dir, 'los'), { recursive: true })
+        await writeFile(join(folder.dir, 'los/deck.html'), html)
+        await writeFile(join(folder.dir, 'los/foto.png'), png)
+        await writeFile(join(folder.dir, 'los/eigen.css'), '.slide { outline-color: transparent; background-position: center } div { background-image: url("foto.png") }')
+        const { code, stdout } = await cli('bundle', 'los/deck.html')
+        assert.deepEqual([code, stdout], [0, 'out/deck.html\n'])
+        const bundled = await readFile(join(folder.dir, 'out/deck.html'), 'utf8')
+        assert.deepEqual([bundled.includes(PHOTO.split(',')[1]), /(src|href)=["']?(foto\.png|eigen\.css)|@import "eigen|url\(["']?foto/i.test(bundled)], [true, false])
+      })
+    }
+
+    it('writes nothing when the bundle still fetches something from the disk', async () => {
+      await writeFile(join(folder.dir, 'haalt.html'), GOOD.replace('</head>', '<script type="module">fetch("data.json")</script></head>'))
+      const { code, stdout } = await cli('bundle', 'haalt')
+      // The rest are Chromium's words: that file:// does not fetch, and the error in the page.
+      assert.deepEqual([code, lines(stdout)[0], lines(stdout).some((line) => line.includes('out/data.json'))], [1, 'haalt.html: geen bundel, zonder server en netwerk gaan deze mis:', true])
+      assert.equal(existsSync(join(folder.dir, 'out/haalt.html')), false)
+    })
+
     it('says which file of the deck it misses', async () => {
       await writeFile(join(folder.dir, 'mist.html'), GOOD.replace('</head>', '<link rel="stylesheet" href="eigen.css" /></head>'))
       const { code, stdout } = await cli('bundle', 'mist')
@@ -261,10 +291,21 @@ describe('the bundle of the example deck', () => {
     assert.deepEqual(drawn, [true])
   })
 
+  const svg = (host) => Boolean(host.shadowRoot?.querySelector('svg') ?? [...(host.shadowRoot?.querySelectorAll('*') ?? [])].some((child) => child.shadowRoot?.querySelector('svg')))
+
   it('draws its icons and emblems', async () => {
-    const svg = (host) => Boolean(host.shadowRoot?.querySelector('svg') ?? [...(host.shadowRoot?.querySelectorAll('*') ?? [])].some((child) => child.shadowRoot?.querySelector('svg')))
     await page.waitForFunction(`(${svg})(document.querySelector('.slides-nav__next'))`)
     await page.waitForFunction(`(${svg})(document.querySelector('.slide__logo'))`)
+  })
+
+  // ?theme= shows another emblem than the deck loaded when it was bundled.
+  it('draws the emblem of every theme', async () => {
+    const themed = await page.context().newPage()
+    await themed.goto(`${pathToFileURL(join(folder.dir, 'out/begrijpelijke-brieven.html')).href}?theme=defensie`)
+    await themed.waitForSelector('html[data-slides-ready]', { state: 'attached' })
+    await themed.waitForFunction(`(${svg})(document.querySelector('.slide__logo'))`)
+    assert.equal(await themed.locator('.slide__logo').first().getAttribute('name'), 'embleem-defensie')
+    await themed.close()
   })
 
   it('steps with the keys', async () => {
