@@ -13,7 +13,7 @@ const KINDS = {
 }
 
 function field(name, spec) {
-  const kind = spec.kind === 'photos' ? `${spec.count} ${KINDS.photos} (\`<figure>\`)` : KINDS[spec.kind]
+  const kind = spec.kind === 'photos' ? `${spec.count} ${KINDS.photos} (elk een \`<figure>\`, een bijschrift op één regel)` : KINDS[spec.kind]
   const parts = spec.parts?.replace(/<[a-z0-9]+>/g, (tag) => `\`${tag}\``)
   const words = spec.words && (spec.words === 1 ? 'één woord' : `≤ ${spec.words} woorden`)
   const limits = [parts, words].filter(Boolean).join(', ')

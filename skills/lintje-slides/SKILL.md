@@ -81,8 +81,8 @@ hij niet.
   controle meldt een deck zonder.
 - **`data-chapter`** op de eerste dia van een hoofdstuk zet het hoofdstuk in de voet, tot een dia
   een ander zet; `data-chapter=""` zet het uit, zoals op de agenda en de samenvatting. De tekst
-  staat letterlijk in de voet: een nummer en één of twee woorden (`data-chapter="2 Aanpak"`). Zet
-  het op de tussenpagina die het hoofdstuk opent.
+  staat letterlijk in de voet: een nummer en één of twee woorden (`data-chapter="2 Aanpak"`); de
+  controle meldt een voet op twee regels. Zet het op de tussenpagina die het hoofdstuk opent.
 - De voet, het embleem, de nummers in kaarten en stappen en de opsommingstekens zet het pakket
   erbij.
 
@@ -122,8 +122,9 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
 - **De titel draagt de boodschap; de velden bewijzen hem.** Een kaart, punt of stap is één
   gedachte. Laat de punten van een lijst op dezelfde manier beginnen, en houd elk punt op één of
   twee regels.
-- **Kies de indeling die vol raakt.** De grenzen in `layouts.md` zijn een maximum, het voorbeeld
-  laat de goede hoeveelheid zien: schrijf rond die lengte. Staat een vak in de png minder dan half
+- **Kies de indeling die vol raakt.** De grenzen in `layouts.md` zijn een maximum dat past, met
+  alle velden en de titel tegelijk op hun grens; het voorbeeld laat de goede hoeveelheid zien:
+  schrijf rond die lengte. Staat een vak in de png minder dan half
   vol, kies dan een indeling met minder vakken (een stelling, een kerncijfer, een paneel op een
   foto) of zeg meer.
 - **Wissel van ondergrond**: foto (`photo-…`), vlak (`plain-…`), band (`band-…`), blauw
@@ -159,21 +160,23 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
 
 ## Regels voor de inhoud
 
-- **Elke dia heeft één `<h1>`**, hoogstens 16 woorden. Al het andere staat in een element met
-  `data-field`, met een veldnaam van de indeling.
+- **Elke dia heeft één `<h1>`**, hoogstens 16 woorden; `layouts.md` noemt de indelingen met een
+  kleinere grens, zoals de tussenpagina's, de afsluitingen en de half-indelingen. Al het andere
+  staat in een element met `data-field`, met een veldnaam van de indeling.
 - **Een veld dat niet verplicht is, mag weg**: de indeling sluit dan aan. Zonder `result` nemen
   de stappen van `plain-steps` de hele breedte, zonder `portrait` staat de naam onder het citaat.
-- **De opmaak komt uit de indeling.** Schrijf geen `style` en geen `class` in de inhoud; de enige
-  uitzondering is `data-focus` op een foto. Een andere opmaak is een andere indeling.
+- **De opmaak komt uit de indeling.** Schrijf geen `style` en geen `class` in de inhoud of op de
+  `<section>`, behalve `class="slide"`; de enige uitzondering is `data-focus` op een foto. Een andere opmaak is een andere indeling.
 - **In een tekstveld** staan `<p>`, `<ul>`/`<ol>` met `<li>`, `<h3>`, `<h4>`, `<strong>`, `<em>`,
   `<a>`, `<br>` en `<mark>`; `layouts.md` zegt per veld welke. Een `<ul>` krijgt kussentjes, een
   `<ol>` genummerde blokjes; een lijst één niveau dieper mag, in een `<li>`.
 - **Een foto** is een `<img>` met een alt-tekst die zegt wat erop staat. Zet de bestanden naast
   het deck (`decks/photos/`) en verwijs er relatief naar (`src="photos/plein.jpg"`).
-- **Een grafiek** is een `<lintje-chart>` met zijn data als JSON erin, met `"expandable": false`,
-  `"download": false` en een `description` die de cijfers in woorden zegt. Een variabele krijgt
-  een kleur bij naam (`"sky-blue"`, `"dark-yellow"`, …), nooit een kleurcode. `chart.kind` is
-  een van de soorten onder [Grafieken](#grafieken).
+- **Een grafiek** is een `<lintje-chart>` met zijn data als JSON erin, met een `description` die
+  de cijfers in woorden zegt. Een variabele krijgt een kleur bij naam (`"sky-blue"`,
+  `"dark-yellow"`, …), nooit een kleurcode; bij twee of meer variabelen elk een eigen. `chart.kind`
+  is een van de soorten onder [Grafieken](#grafieken). De knoppen om te vergroten en te
+  downloaden zet het pakket zelf uit.
 - **Een tabel** heeft een `<caption>`, kopcellen met `scope` en hoogstens zes rijen. Een kolom met
   alleen getallen lijnt vanzelf rechts uit.
 - **Notities voor de spreker** staan in een `<aside data-notes>` als laatste in de dia, met
@@ -190,8 +193,6 @@ De grafiek staat in het veld `chart` van `band-chart`, als JSON in een `<script>
   <lintje-chart>
     <script type="application/json">
       {
-        "expandable": false,
-        "download": false,
         "description": "Telefoontjes per maand, oud en nieuw formulier: januari 4.300 en 2.900, …",
         "chart": { "kind": "grouped-bar", "labels": ["Jan", "Feb"], "series": [ … ] }
       }
@@ -200,7 +201,9 @@ De grafiek staat in het veld `chart` van `band-chart`, als JSON in een `<script>
 </div>
 ```
 
-De vorm van `chart` hangt af van de soort; de controle meldt een verkeerde vorm bij zijn dia.
+De vorm van `chart` hangt af van de soort; de controle meldt een verkeerde vorm bij zijn dia, ook
+een getal dat ontbreekt of tekst waar een getal hoort. Een ontbrekend getal is `null`, nooit 0;
+alleen `grouped-bar` en `stacked-bar` hebben bij elke categorie een getal.
 `node_modules/@lintje/slides/examples/sneller-beslissen.html` toont de zes soorten onder `pie`
 gevuld, `begrijpelijke-brieven.html` een `grouped-bar`.
 
@@ -226,7 +229,8 @@ namen `horizontal-bar`. Draai bij een grafiek de controle ook met `--dark --imag
 donkere png: daar is het grijs van de vergelijking lichter. Meer velden staan in Lintje, dat het pakket meebrengt:
 `node_modules/lintje/dist-elements/types/components/shared/charts/shared/types.d.ts`.
 
-Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij lezen.
+Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij lezen, en de
+controle meldt ze.
 
 - `dual-axis`: twee schalen; waar de lijn de staven kruist, kiest de schaal en niet de data. Neem
   twee dia's, of een `line` als beide maten dezelfde eenheid hebben.
@@ -240,23 +244,49 @@ Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij l
 | melding | wat je doet |
 |---|---|
 | `veld "…" past niet: maak de tekst korter` | Schrap woorden, of kies een indeling met meer ruimte. Een kleinere letter bestaat niet. Met `(67 woorden, hoogstens 60)` erachter weet je hoeveel eraf moet. |
+| `veld "…" past niet: maak de titel of de tekst korter` | De titel neemt de ruimte van het veld: met een korte titel past het wel. Kort de titel in, of het veld. |
+| `veld "…" staat op één regel, nu op 2: maak het korter` | Een label, zoals een bron, staat op één regel: schrap woorden tot het past. |
+| `veld "table" past niet: minder rijen of kortere cellen` | De tabel is hoger of breder dan zijn vak: neem minder rijen, of kortere woorden in de cellen. |
+| `veld "number" past niet: maak het korter` | Het nummer van een tussenpagina is een nummer: `1`, `2`, niet een woord. |
+| `bijschriften in "…" zijn langer dan één regel` | Een bijschrift is een kort label onder de foto: een plek of een naam. |
+| `veld "chart" is te hoog voor de dia: minder rijen of een andere soort` | De grafiek zelf is te groot voor zijn vak, wat de titel ook zegt: neem minder rijen of punten, of een soort die minder ruimte vraagt. |
+| `veld "number" raakt …: maak de titel of de tekst korter` | Het grote nummer van de tussenpagina krijgt de ruimte die de titel en de tekst eronder overlaten: kort een van beide in. |
 | `de titel past niet: maak de tekst korter` | De titel is langer dan zijn vak, ook als hij binnen zijn woorden blijft: lange woorden vullen de blauwe band eerder. Kort hem in. |
 | `3 punten in "…" passen niet: maak de tekst korter` | Hetzelfde, voor de punten in dat veld die te lang zijn. |
 | `veld "…": hoogstens … woorden, nu …` | De tekst past nog, maar is langer dan de indeling toelaat: schrap woorden. |
-| `… vallen van de dia: de titel of de tekst erboven is te lang` | De genoemde velden en punten zijn weggeduwd, ook een foto: maak de titel of het tekstveld erboven korter. Op de titeldia is het bijna altijd de titel. |
+| `… vallen van de dia: maak de titel korter` | De titel duwt de genoemde velden en punten weg, ook een foto: met een korte titel passen ze weer. |
+| `… vallen van de dia: maak de tekst korter` | De genoemde velden staan op hun plek, maar de tekst erin is te lang voor de dia: schrap woorden. Staat er `(40 woorden, hoogstens 30)` bij een veld, dan is dat veld de oorzaak. |
 | `de titel heeft hoogstens … woorden, nu …` | Kort de titel in; op de titeldia gaat de rest in de ondertitel. Met `: … vallen van de dia` erachter duwt de titel die velden weg: ze passen weer als de titel korter is. |
+| `de dia heeft één <h1> als titel, nu …` of `de titel is een <h1>, nu een <h2>` | Geef de dia precies één `<h1>`, direct in de `<section>`. |
+| `veld "…" is een <…>, nu …` | Zet in het veld het element dat de indeling vraagt: een `<img>` voor een foto, een `<lintje-chart>` voor een grafiek, een `<table>` voor een tabel. |
+| `de tabel heeft een <caption>, nu geen` | Zet boven de rijen een `<caption>` die zegt wat de tabel laat zien. |
+| `een <th> zonder scope` | Geef elke kopcel `scope="col"` (boven een kolom) of `scope="row"` (voor een rij). |
+| `de tabel heeft geen rijen` | Zet de rijen in een `<tbody>`, of kies een andere indeling. |
 | `veld "…" ontbreekt` | Voeg het veld toe; `layouts.md` zegt wat erin hoort. |
-| `"…" is geen veld van …` | De melding noemt de velden die wel bestaan. |
+| `"…" is geen veld van …` | De melding noemt de velden die wel bestaan, of met `bedoel je "…"?` het veld dat je waarschijnlijk bedoelt. |
+| `veld "…" staat niet direct in de dia` | Haal het element eromheen weg: elk veld staat direct in de `<section>`. |
+| `<…> hoort niet in tekst` | Gebruik alleen de elementen van een tekstveld; kaarten en punten zijn een `<li>` in een `<ul>` of `<ol>`, geen `<div>`. |
+| `elke foto staat in een eigen <figure>, nu …` | Zet elke `<img>` van het veld in een `<figure>`, met een `<figcaption>` als het bijschrift erbij hoort. |
 | `heeft 3 punten, nu 4` | Neem het aantal punten dat de indeling heeft, of kies een andere. Of de punten passen, meet de controle pas als het aantal klopt. |
-| `<… style>` of `<… class>` | Haal de opmaak weg; wat de dia anders moet laten zien, is een andere indeling. |
-| `de foto heeft een alt-tekst` | Beschrijf wat er op de foto staat. |
+| `<… style>` of `<… class>` | Haal de opmaak weg, ook van de `<section>` zelf (die heeft alleen `class="slide"`); wat de dia anders moet laten zien, is een andere indeling. |
+| `tekst zonder data-field` | Zet de losse tekst in een veld van de indeling, of haal hem weg. |
+| `data-focus="…" is geen plek` | Schrijf de plek in procenten, eerst van links en dan van boven: `data-focus="60 30"`. |
+| `de foto heeft een alt-tekst, nu geen` | Beschrijf wat er op de foto staat. |
 | `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet het grijze vlak op zijn plek. |
 | `data-controls="…" bestaat niet` | Neem `bottom`, `top`, `left` of `right`, of haal het attribuut weg. |
+| `data-chapter="…" past niet in de voet` | Een nummer en één of twee woorden; zie [Het bestand](#het-bestand). Zonder hoofdstuk zegt `de <title> past niet in de voet` hetzelfde over de naam van het deck. |
+| `data-theme="…" bestaat niet` | Neem een thema uit [Het bestand](#het-bestand); zonder het goede thema staat er geen embleem en een ander blauw. |
 | `het deck heeft geen taal` | Zet `lang="nl"` op `<html>`, zoals in het sjabloon. |
 | `veld "chart": de JSON is ongeldig` | Zoek de fout in de JSON: vaak een komma te veel of te weinig, of een aanhalingsteken dat ontbreekt. |
 | `veld "chart": onbekende grafieksoort "…"` | Zet in `"kind"` een soort uit [Grafieken](#grafieken); zo ook bij `de grafiek heeft geen "kind"` en `de JSON heeft geen "chart"`. |
-| `veld "chart": bar heeft een lijst in "…"` of `een getal in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). |
-| `fout in de pagina …` | Een fout die de controle niet bij een dia vindt; tussen haakjes staat de oorzaak. Staat er een grafiek in het deck, vergelijk dan zijn JSON met [Grafieken](#grafieken). |
+| `veld "chart": bar heeft een lijst in "…"`, `een getal in "…"`, `alleen getallen in "…"` of `alleen getallen of null in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). Een getal staat zonder aanhalingstekens; een ontbrekend getal is `null`. |
+| `veld "chart": "radar" past niet op een dia; neem …` | Neem de soort die de melding noemt; [Grafieken](#grafieken) zegt waarom. |
+| `veld "chart": de grafiek heeft geen "description"` | Schrijf in `"description"` wat de grafiek laat zien, met de cijfers in woorden: dat leest een screenreader. |
+| `veld "chart": de kleur "…" in "…" is geen naam van Lintje` | Neem een kleur bij naam (`"sky-blue"`, `"dark-yellow"`, …), of `"var(--color-chart-secondary)"` voor het grijs van een vergelijking. |
+| `veld "chart": 2 reeksen zonder kleur (…)` | Geef elke reeks de kleur van haar variabele; een vergelijking krijgt het grijs, of `"comparison": true` bij een `line`. |
+| `fout in de pagina …` | Een script op de pagina gooit een fout; tussen haakjes staat de oorzaak. Een deck heeft geen eigen scripts nodig: alleen de twee regels van het pakket in de `<head>`. |
+| `laadt niet als deck; … is er niet` | Het pad van een script klopt niet: neem de twee regels uit [Het bestand](#het-bestand) letterlijk over en draai de opdracht in de map van het project. Zonder pad erachter ontbreken de twee regels. |
+| `geen <section class="slide"> gevonden` | Elke dia is een `<section class="slide">`: kijk of de klasse goed gespeld is. |
 
 Eén oorzaak geeft één melding: wat de woorden, het vak en de punten van een veld zeggen, staat
 in één regel. In de browser zet `?check` achter de URL dezelfde meldingen op de dia zelf.

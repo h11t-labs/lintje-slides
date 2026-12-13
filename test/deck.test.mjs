@@ -75,6 +75,13 @@ describe('a deck', () => {
     })
   })
 
+  // A slide has no room for them, so the JSON need not say so.
+  it('draws a chart without its buttons to enlarge and download', async () => {
+    const json = '{ "description": "Een grafiek", "chart": { "kind": "bar", "labels": ["A"], "values": [1], "color": "sky-blue" } }'
+    const page = await theatre.open(deck([slide('band-chart', `<div data-field="chart"><lintje-chart><script type="application/json">${json}</script></lintje-chart></div>`)]))
+    assert.deepEqual(await page.locator('lintje-chart').evaluate((chart) => [chart.data.expandable, chart.data.download]), [false, false])
+  })
+
   describe('takes from its page and its URL', () => {
     it('the emblem and the organisation of the body', async () => {
       const page = await theatre.open(deck(SLIDES, { body: 'data-emblem="embleem-eigen" data-organisation="Een organisatie"' }))
@@ -89,6 +96,12 @@ describe('a deck', () => {
       const logo = page.locator('.slide__logo')
       assert.deepEqual([await logo.getAttribute('name'), await logo.getAttribute('alt')], ['embleem-defensie', 'Ministerie van Defensie'])
       assert.equal(await page.locator('.slides-nav__mode').evaluate((button) => button.pressed), true)
+    })
+
+    it('no theme from the URL that does not exist', async () => {
+      const page = await theatre.open(DECK, { query: '?theme=politie' })
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'rijksoverheid')
+      assert.equal(await page.locator('.slide__logo').getAttribute('name'), 'embleem-rijksoverheid')
     })
 
     it('the slide', async () => {

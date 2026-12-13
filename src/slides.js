@@ -1,6 +1,6 @@
 // Turns a page of <section class="slide" data-layout="…"> into a deck. Only the Lintje tags a
 // deck draws load, each from its own file, so a bundle carries no more than that.
-import { characterKeys, setCharacterKeys, setIconSource } from '/node_modules/lintje/dist-elements/core.js'
+import { DATA_COLORS, characterKeys, setCharacterKeys, setIconSource } from '/node_modules/lintje/dist-elements/core.js'
 import '/node_modules/lintje/dist-elements/tag/announcement.js'
 import '/node_modules/lintje/dist-elements/tag/dialog.js'
 import '/node_modules/lintje/dist-elements/tag/icon-button.js'
@@ -11,69 +11,123 @@ import { LAYOUTS } from './layouts.js'
 
 setIconSource({ base: new URL('/node_modules/lintje/dist-icons/', location.href).href })
 
-// What each kind of chart cannot draw without, from Lintje's ChartSpec: a path that ends in `[]`
-// is a list, any other a number; `series[].values[]` is a list in every item of `series`.
+// What each kind of chart cannot draw without, from Lintje's ChartSpec. A path that ends in `[]`
+// is a list, `[]#` a list of numbers or null, `[]+` a list of numbers, a name a number and `name?` a
+// number or null;
+// `series[].values[]` is a list in every item of `series`.
 const CHART_SHAPES = {
-  line: ['labels[]', 'series[].values[]'],
-  bar: ['labels[]', 'values[]'],
+  line: ['labels[]', 'series[].values[]#'],
+  bar: ['labels[]', 'values[]#'],
   'horizontal-bar': ['rows[].value'],
   'target-progress': ['rows[].value'],
-  'grouped-bar': ['labels[]', 'series[].values[]'],
-  'stacked-bar': ['labels[]', 'series[].values[]'],
-  'stacked-area': ['labels[]', 'series[].values[]'],
+  'grouped-bar': ['labels[]', 'series[].values[]+'],
+  'stacked-bar': ['labels[]', 'series[].values[]+'],
+  'stacked-area': ['labels[]', 'series[].values[]#'],
   pie: ['segments[].value'],
-  'dual-axis': ['labels[]', 'left.values[]', 'right.values[]'],
-  scatter: ['series[].points[]'],
-  heatmap: ['columnLabels[]', 'rowLabels[]', 'values[][]'],
-  histogram: ['bins[].from'],
-  radar: ['axes[]', 'series[].values[]', 'max'],
-  dumbbell: ['rows[]'],
+  'dual-axis': ['labels[]', 'left.values[]#', 'right.values[]#'],
+  scatter: ['series[].points[].x?', 'series[].points[].y?'],
+  heatmap: ['columnLabels[]', 'rowLabels[]', 'values[][]#'],
+  histogram: ['bins[].from', 'bins[].count?'],
+  radar: ['axes[]', 'series[].values[]#', 'max'],
+  dumbbell: ['rows[].from?', 'rows[].to?'],
   treemap: ['parts[]'],
-  sankey: ['steps[].nodes[]', 'flows[]'],
+  sankey: ['steps[].nodes[]', 'flows[].value?'],
 }
+
+// Kinds Lintje draws that do not read on a slide, with what to take instead.
+const OFF_SLIDE = {
+  'dual-axis': "neem twee dia's, of line als beide maten dezelfde eenheid hebben",
+  radar: 'neem horizontal-bar of grouped-bar',
+  treemap: 'neem pie of horizontal-bar',
+  sankey: 'neem stacked-bar',
+}
+
+// A colour is a name from Lintje's list or a role; the comparison grey is its token.
+const CHART_COLORS = new Set([...DATA_COLORS, 'other', 'remainder', 'emphasis'])
+const isChartColor = (value) => CHART_COLORS.has(value) || /^var\(--color-chart-[a-z-]+\)$/.test(value)
 
 /** The places in `value` that do not have the shape of `steps`, as paths into the JSON. */
 function misshapen(value, [step, ...rest], at) {
   if (step === '[]') {
-    if (!Array.isArray(value)) return [{ at, list: true }]
+    if (!Array.isArray(value)) return [{ at, kind: 'list' }]
+    if (rest[0] === '#') return value.every((item) => item === null || typeof item === 'number') ? [] : [{ at, kind: 'numbers' }]
+    if (rest[0] === '+') return value.every((item) => typeof item === 'number') ? [] : [{ at, kind: 'figures' }]
     return rest.length ? value.flatMap((item, index) => misshapen(item, rest, `${at}[${index}]`)) : []
   }
-  const here = at ? `${at}.${step}` : step
-  if (rest.length) return misshapen(value?.[step], rest, here)
-  return typeof value?.[step] === 'number' ? [] : [{ at: here, list: false }]
+  const name = step.replace(/\?$/, '')
+  const here = at ? `${at}.${name}` : name
+  if (rest.length) return misshapen(value?.[name], rest, here)
+  const found = value?.[name]
+  return typeof found === 'number' || (found === null && step.endsWith('?')) ? [] : [{ at: here, kind: 'number' }]
 }
 
-/** What is wrong with the JSON of a chart, or nothing. */
-function chartProblem(json) {
+const and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} en ${names.at(-1)}` : names[0])
+
+/** Every "color" in a chart's JSON that is no colour of Lintje, with its path. */
+function strangeColors(value, at) {
+  if (Array.isArray(value)) return value.flatMap((item, index) => strangeColors(item, `${at}[${index}]`))
+  if (typeof value !== 'object' || value === null) return []
+  return Object.entries(value).flatMap(([key, item]) => {
+    const here = at ? `${at}.${key}` : key
+    if (/color$/i.test(key) && typeof item === 'string') return isChartColor(item) ? [] : [{ at: here, color: item }]
+    return strangeColors(item, here)
+  })
+}
+
+/** The variables of a chart that name no colour, by Lintje's own rule: a comparison is grey. */
+function uncoloured(chart) {
+  const series = ['line', 'grouped-bar', 'scatter', 'radar'].includes(chart.kind) ? chart.series : chart.kind === 'dual-axis' ? [chart.left, chart.right] : []
+  const variables = series.filter((row) => !row.comparison)
+  return variables.length > 1 ? variables.filter((row) => !row.color).map((row) => `"${row.label}"`) : []
+}
+
+/**
+ * What is wrong with the JSON of a chart: `fatal` when Lintje cannot draw it, and then the one
+ * message, since the rest follows from it.
+ */
+function chartProblems(json) {
   let data
   try {
     data = JSON.parse(json)
   } catch {
-    return 'de JSON is ongeldig'
+    return { fatal: true, messages: ['de JSON is ongeldig'] }
   }
+  const fatal = (message) => ({ fatal: true, messages: [message] })
   const chart = data?.chart
-  if (typeof chart !== 'object' || chart === null) return 'de JSON heeft geen "chart"'
-  if (!Object.hasOwn(CHART_SHAPES, chart.kind)) return chart.kind ? `onbekende grafieksoort "${chart.kind}"` : 'de grafiek heeft geen "kind"'
-  const wrong = CHART_SHAPES[chart.kind].flatMap((path) => misshapen(chart, path.match(/[^.[\]]+|\[\]/g), ''))
-  const and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} en ${names.at(-1)}` : names[0])
-  const part = (list, one, more) => {
-    const names = wrong.filter((place) => place.list === list).map((place) => `"${place.at}"`)
-    return names.length ? `${names.length > 1 ? more : one} in ${and(names)}` : ''
+  if (typeof chart !== 'object' || chart === null) return fatal('de JSON heeft geen "chart"')
+  if (!Object.hasOwn(CHART_SHAPES, chart.kind)) return fatal(chart.kind ? `onbekende grafieksoort "${chart.kind}"` : 'de grafiek heeft geen "kind"')
+  if (OFF_SLIDE[chart.kind]) return fatal(`"${chart.kind}" past niet op een dia; ${OFF_SLIDE[chart.kind]}`)
+  const wrong = CHART_SHAPES[chart.kind].flatMap((path) => misshapen(chart, path.match(/[^.[\]#+]+|\[\]|[#+]/g), ''))
+  // A list of points without a number names a few and counts the rest.
+  const places = (list) => (list.length > 3 ? [...list.slice(0, 3), `nog ${list.length - 3}`] : list)
+  const part = (kind, one, more) => {
+    const names = wrong.filter((place) => place.kind === kind).map((place) => `"${place.at}"`)
+    return names.length ? `${names.length > 1 ? more : one} in ${and(places(names))}` : ''
   }
-  const parts = [part(true, 'een lijst', 'lijsten'), part(false, 'een getal', 'getallen')].filter(Boolean)
-  return parts.length ? `${chart.kind} heeft ${parts.join(' en ')}` : ''
+  const parts = [part('list', 'een lijst', 'lijsten'), part('number', 'een getal', 'getallen'), part('numbers', 'alleen getallen of null', 'alleen getallen of null'), part('figures', 'alleen getallen', 'alleen getallen')].filter(Boolean)
+  if (parts.length) return fatal(`${chart.kind} heeft ${parts.join(' en ')}`)
+  const messages = []
+  if (typeof data.description !== 'string' || !data.description.trim()) messages.push('de grafiek heeft geen "description": zeg de cijfers in woorden')
+  for (const { at, color } of strangeColors(chart, '')) messages.push(`de kleur "${color}" in "${at}" is geen naam van Lintje; neem er een zoals "sky-blue"`)
+  const bare = uncoloured(chart)
+  if (bare.length) messages.push(`${bare.length === 1 ? '1 reeks' : `${bare.length} reeksen`} zonder kleur (${bare.join(', ')}): geef elke reeks de kleur van haar variabele`)
+  // A slide has no room for Lintje's buttons to enlarge or download a chart.
+  data.expandable = false
+  data.download = false
+  return { fatal: false, messages, json: JSON.stringify(data) }
 }
 
 // Lintje takes a chart's JSON out of the page as it reads it, and throws on a wrong shape at every
-// render: the check reads it first, and a chart with a wrong shape gets no data, so its finding
+// render: the check reads it first, and a chart that cannot be drawn gets no data, so its finding
 // is the one message.
-const chartProblems = new WeakMap()
+const chartFindings = new WeakMap()
 for (const chart of document.querySelectorAll('lintje-chart')) {
   const script = chart.querySelector(':scope > script[type="application/json"]')
-  const problem = script && chartProblem(script.textContent)
-  if (!problem) continue
-  chartProblems.set(chart, problem)
-  script.remove()
+  if (!script) continue
+  const { fatal, messages, json } = chartProblems(script.textContent)
+  if (messages.length) chartFindings.set(chart, messages)
+  if (fatal) script.remove()
+  else script.textContent = json
 }
 // A chart is the one Lintje tag a slide holds itself, and the largest: it loads only when there is one.
 if (document.querySelector('lintje-chart')) await import('/node_modules/lintje/dist-elements/tag/chart.js')
@@ -81,9 +135,19 @@ if (document.querySelector('lintje-chart')) await import('/node_modules/lintje/d
 const params = new URLSearchParams(location.search)
 const deckMode = document.documentElement.dataset.mode
 if (params.get('mode') === 'dark' || params.get('mode') === 'light') document.documentElement.dataset.mode = params.get('mode')
-if (params.has('theme')) document.documentElement.dataset.theme = params.get('theme')
 
 const slides = [...document.querySelectorAll('.slide')]
+// The style and classes the author wrote on a slide and a photo with a focus: the deck adds its
+// own classes, object-position and transform, and the check reads these, also when it runs later.
+const authored = new Map(
+  [...slides, ...document.querySelectorAll('.slide img[data-focus]')].map((node) => [node, { style: node.getAttribute('style'), classes: [...node.classList] }]),
+)
+// data-focus is "x y" in percent, the second optional.
+const FOCUS = /^\s*(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?\s*$/
+const focusOf = (img) => {
+  const [, x, y = '50'] = img.dataset.focus.match(FOCUS) ?? []
+  return x !== undefined && Number(x) <= 100 && Number(y) <= 100 ? `${x}% ${y}%` : null
+}
 const deck = document.title
 // The chapter each slide stands in, as its footer says it; the speaker's view names it too.
 const chapters = []
@@ -94,6 +158,16 @@ const organisations = {
   landmacht: 'Koninklijke Landmacht',
   marine: 'Koninklijke Marine',
   luchtmacht: 'Koninklijke Luchtmacht',
+}
+// A theme from the URL counts only if it exists: another leaves the deck's own.
+if (Object.hasOwn(organisations, params.get('theme'))) document.documentElement.dataset.theme = params.get('theme')
+
+// A page without slides is no deck: it says so once, and stops before the controls, which need a slide.
+if (!slides.length) {
+  console.warn('@lintje/slides: geen <section class="slide"> op de pagina')
+  window.slidesCheck = () => [{ slide: 0, layout: '', message: 'geen <section class="slide"> gevonden: elke dia is een <section class="slide">' }]
+  document.documentElement.dataset.slidesReady = ''
+  await new Promise(() => {})
 }
 
 // --- Building ----------------------------------------------------------------------------------
@@ -111,8 +185,8 @@ function build() {
     // The deck waits for every photo before it shows, and a lazy one off screen never comes.
     for (const img of slide.querySelectorAll('img[loading="lazy"]')) img.loading = 'eager'
     for (const img of slide.querySelectorAll('img[data-focus]')) {
-      const [x, y] = img.dataset.focus.split(/\s+/)
-      img.style.objectPosition = `${x}% ${y ?? 50}%`
+      const focus = focusOf(img)
+      if (focus) img.style.objectPosition = focus
     }
     // A table's column of figures aligns right: every body cell in it is a number.
     for (const table of slide.querySelectorAll('[data-field] table')) markFigures(table)
@@ -170,37 +244,54 @@ function text(node) {
   return INLINE_TAGS.has(node.tagName) ? inner : ` ${inner} `
 }
 
+// Only a piece with a letter or a figure is a word: a dash between spaces is not.
 function words(element) {
-  return text(element).trim().split(/\s+/).filter(Boolean).length
+  return text(element)
+    .split(/\s+/)
+    .filter((piece) => /[\p{L}\p{N}]/u.test(piece)).length
 }
 
-/** Reports what a field has against its kind; false when its number of points is not the layout's. */
+/** Reports what a field has against its kind; false when its fit says nothing more, as with a wrong number of points. */
 function checkField(name, field, element, report) {
   const where = `veld "${name}"`
   const lists = element.matches('ul, ol') ? [element] : [...element.querySelectorAll(':scope > ul, :scope > ol')]
   if (field.kind === 'photo') {
-    if (!element.matches('img')) report(`${where} is een <img>`)
-    else checkImage(element, where, report)
+    if (!element.matches('img')) {
+      report(`${where} is een <img>, nu een <${element.tagName.toLowerCase()}>`)
+      return false
+    }
+    checkImage(element, where, report)
   } else if (field.kind === 'photos') {
     const images = [...element.querySelectorAll('img')]
+    // The layout lays out figures: a bare photo stands outside its grid.
+    const bare = images.filter((img) => img.parentElement.tagName !== 'FIGURE' || img.parentElement.parentElement !== element).length
+    if (bare) {
+      report(`${where}: elke foto staat in een eigen <figure>, nu ${bare === images.length ? 'geen' : `${bare} niet`}`)
+      return false
+    }
     if (images.length !== field.count) report(`${where} heeft ${field.count} foto's, nu ${images.length}`)
     images.forEach((img) => checkImage(img, where, report))
   } else if (field.kind === 'chart') {
     const chart = element.matches('lintje-chart') ? element : element.querySelector('lintje-chart')
-    if (!chart) report(`${where} is een <lintje-chart>`)
-    else if (chartProblems.has(chart)) report(`${where}: ${chartProblems.get(chart)}`)
+    if (!chart) report(`${where} is een <lintje-chart>, nu geen`)
+    else for (const message of chartFindings.get(chart) ?? []) report(`${where}: ${message}`)
   } else if (field.kind === 'table') {
     const table = element.matches('table') ? element : element.querySelector('table')
-    if (!table) report(`${where} is een <table>`)
+    if (!table) report(`${where} is een <table>, nu geen`)
     else {
-      if (!table.querySelector('caption')?.textContent.trim()) report(`${where}: de tabel heeft een <caption>`)
+      if (!table.querySelector('caption')?.textContent.trim()) report(`${where}: de tabel heeft een <caption>, nu geen`)
+      if (table.querySelector('th:not([scope])')) report(`${where}: een <th> zonder scope; zet scope="col" of scope="row"`)
       const rows = table.querySelectorAll('tbody tr').length
-      if (field.items && rows > field.items[1]) report(`${where}: hoogstens ${field.items[1]} rijen, nu ${rows}`)
+      if (!rows) report(`${where}: de tabel heeft geen rijen`)
+      else if (field.items && rows > field.items[1]) report(`${where}: hoogstens ${field.items[1]} rijen, nu ${rows}`)
+      // Too many rows is the finding; that they do not fit follows from it.
+      if (!rows || (field.items && rows > field.items[1])) return false
     }
   } else {
-    for (const node of element.querySelectorAll('*')) {
-      if (!TEXT_TAGS.has(node.tagName)) report(`${where}: <${node.tagName.toLowerCase()}> hoort niet in tekst`)
-    }
+    // A tag that does not belong is the finding: the points and the fit follow from it.
+    const strange = new Set([...element.querySelectorAll('*')].filter((node) => !TEXT_TAGS.has(node.tagName)).map((node) => node.tagName.toLowerCase()))
+    for (const tag of strange) report(`${where}: <${tag}> hoort niet in tekst`)
+    if (strange.size) return false
     if (field.items) {
       const count = lists.reduce((sum, list) => sum + list.children.length, 0)
       const [min, max] = field.items
@@ -213,8 +304,23 @@ function checkField(name, field, element, report) {
   return true
 }
 
+// Two names one or two letters apart, or one inside the other: a typo of a field.
+function similar(a, b) {
+  if (Math.min(a.length, b.length) > 2 && (a.includes(b) || b.includes(a))) return true
+  // Two letters apart only in a long name: "text" and "left" are two names, not a typo.
+  const allowed = Math.min(a.length, b.length) > 5 ? 2 : 1
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length] <= allowed
+}
+
 function checkImage(img, where, report) {
-  if (!img.getAttribute('alt')?.trim()) report(`${where}: de foto heeft een alt-tekst`)
+  if (!img.getAttribute('alt')?.trim()) report(`${where}: de foto heeft een alt-tekst, nu geen`)
+  if (img.hasAttribute('data-focus') && !focusOf(img)) report(`${where}: data-focus="${img.dataset.focus}" is geen plek; schrijf één of twee getallen van 0 tot 100, zoals "60 30"`)
   if (img.complete && img.naturalWidth === 0) report(`${where}: de foto ${img.getAttribute('src')} laadt niet`)
 }
 
@@ -227,6 +333,37 @@ function overflows(element) {
   return element.scrollHeight > element.clientHeight + slack || element.scrollWidth > element.clientWidth + slack
 }
 
+// The lines a text stands on: the text of an element wraps where its line boxes differ.
+function lineCount(element) {
+  const bottoms = []
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  const range = document.createRange()
+  while (walker.nextNode()) {
+    range.selectNodeContents(walker.currentNode)
+    for (const rect of range.getClientRects()) {
+      if (rect.width && !bottoms.some((bottom) => Math.abs(bottom - rect.bottom) < rect.height / 2)) bottoms.push(rect.bottom)
+    }
+  }
+  return bottoms.length
+}
+
+// Where the ink of a one-line text stands, from the font's own measures: its line box is larger.
+function inkBox(element, scale) {
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  const line = range.getBoundingClientRect()
+  const context = (inkBox.context ??= document.createElement('canvas').getContext('2d'))
+  context.font = getComputedStyle(element).font
+  const measure = context.measureText(element.textContent.trim())
+  const baseline = line.top + measure.fontBoundingBoxAscent * scale
+  return {
+    top: baseline - measure.actualBoundingBoxAscent * scale,
+    bottom: baseline + measure.actualBoundingBoxDescent * scale,
+    left: line.left - measure.actualBoundingBoxLeft * scale,
+    right: line.left + measure.actualBoundingBoxRight * scale,
+  }
+}
+
 function checkSlide(slide) {
   const findings = []
   const report = (message, ...elements) => findings.push({ message, elements: elements.filter(Boolean) })
@@ -237,113 +374,226 @@ function checkSlide(slide) {
     return findings
   }
   const titles = slide.querySelectorAll(':scope > h1')
-  if (titles.length !== 1) report('de dia heeft precies één <h1> als titel')
+  // A title in another heading is that one finding, not also content outside a field.
+  const heading = titles.length ? null : slide.querySelector(':scope > :is(h2, h3, h4, h5, h6):not([data-field])')
+  if (heading) report(`de titel is een <h1>, nu een <${heading.tagName.toLowerCase()}>`, heading)
+  else if (titles.length !== 1) report(`de dia heeft één <h1> als titel, nu ${titles.length || 'geen'}`)
   else if (!titles[0].textContent.trim()) report('de titel is leeg')
 
   // One cause, one finding: what the words, the box and the points of a field say comes together.
-  const fits = new Map()
-  const fit = (owner) => {
-    if (!fits.has(owner)) fits.set(owner, { tight: false, tightPoints: [], off: false, offPoints: [] })
-    return fits.get(owner)
-  }
+  const over = new Map()
   const limit = (owner, max) => {
-    if (max && words(owner) > max) fit(owner).words = [words(owner), max]
+    if (max && words(owner) > max) over.set(owner, [words(owner), max])
   }
-  if (titles.length === 1) limit(titles[0], layout.titleWords ?? 16)
+  const title = titles.length === 1 ? titles[0] : null
+  if (title) limit(title, layout.titleWords ?? 16)
 
   const seen = new Set()
-  const miscounted = new Set()
+  const unmeasured = new Set()
+  // A field that is missing because it stands deeper or has a typo in its name is that one finding.
+  const explained = new Set()
+  const missing = Object.keys(layout.fields).filter((field) => !slide.querySelector(`:scope > [data-field="${field}"]`))
   for (const child of slide.children) {
-    if (child.matches('h1, aside[data-notes], .slide__footer, .slide__logo, .slide__findings, .slide__number')) continue
+    if (child === heading || child.matches('h1, aside[data-notes], .slide__footer, .slide__logo, .slide__findings, .slide__number')) continue
     const field = child.dataset.field
-    if (field === undefined) report(`<${child.tagName.toLowerCase()}> zonder data-field: alles op een dia staat in een veld`, child)
-    else if (!layout.fields[field]) report(`"${field}" is geen veld van ${name}; wel: ${Object.keys(layout.fields).join(', ')}`, child)
-    else if (seen.has(field)) report(`veld "${field}" staat er twee keer`, child)
+    if (field === undefined) {
+      const inner = [...new Set([...child.querySelectorAll('[data-field]')].map((element) => element.dataset.field))].filter((name) => missing.includes(name))
+      if (inner.length) {
+        const fields = and(inner.map((name) => `veld "${name}"`))
+        report(`${fields} ${inner.length > 1 ? 'staan' : 'staat'} niet direct in de dia: haal de <${child.tagName.toLowerCase()}> eromheen weg`, child)
+        inner.forEach((name) => explained.add(name))
+      } else report(`<${child.tagName.toLowerCase()}> zonder data-field: alles op een dia staat in een veld`, child)
+    } else if (!layout.fields[field]) {
+      const meant = missing.find((name) => !explained.has(name) && similar(name, field))
+      if (meant) explained.add(meant)
+      report(`"${field}" is geen veld van ${name}; ${meant ? `bedoel je "${meant}"?` : `wel: ${Object.keys(layout.fields).join(', ')}`}`, child)
+    } else if (seen.has(field)) report(`veld "${field}" staat er twee keer`, child)
     else seen.add(field)
+  }
+  if ([...slide.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim())) {
+    report('tekst zonder data-field: alles op een dia staat in een veld')
   }
   for (const [field, spec] of Object.entries(layout.fields)) {
     const element = slide.querySelector(`:scope > [data-field="${field}"]`)
     if (!element) {
-      if (spec.required) report(`veld "${field}" ontbreekt`)
+      if (spec.required && !explained.has(field)) report(`veld "${field}" ontbreekt`)
       continue
     }
-    if (!checkField(field, spec, element, (message) => report(message, element))) miscounted.add(element)
+    if (!checkField(field, spec, element, (message) => report(message, element))) unmeasured.add(element)
     limit(element, spec.words)
   }
   // Styling belongs to the layout: a style or class in the content is a way around it.
+  const own = authored.get(slide)
+  if (own.classes.some((name) => name !== 'slide')) report('<section class>: de opmaak komt uit de indeling')
+  if (own.style !== null) report('<section style>: de opmaak komt uit de indeling')
   for (const node of slide.querySelectorAll('[style], [class]')) {
-    if (node.closest('lintje-chart, aside[data-notes], .slide__footer, .slide__logo, .slide__findings, .slide__number') || node === slide) continue
+    if (node.closest('lintje-chart, aside[data-notes], .slide__footer, .slide__logo, .slide__findings, .slide__number')) continue
     // The mark of an earlier finding is the check's own class.
     if ([...node.classList].some((name) => name !== 'is-error')) report(`<${node.tagName.toLowerCase()} class>: de opmaak komt uit de indeling`, node)
-    if (node.hasAttribute('style') && !node.matches('img[data-focus]')) report(`<${node.tagName.toLowerCase()} style>: de opmaak komt uit de indeling`, node)
+    const style = authored.has(node) ? authored.get(node).style : node.getAttribute('style')
+    if (style !== null) report(`<${node.tagName.toLowerCase()} style>: de opmaak komt uit de indeling`, node)
   }
-  // What does not fit: a box that overflows, or a field past the frame.
+  // What does not fit: a box that overflows, a label on more lines than one, or a field past the frame.
   const wasCurrent = slide.classList.contains('is-current')
   slide.classList.add('is-current')
+  // Being current starts the slide's entrance, which moves and clips what it opens: measure where it ends.
+  for (const animation of slide.getAnimations({ subtree: true })) {
+    if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
+  }
   const frame = slide.getBoundingClientRect()
   const scale = frame.width / 1280
   const bottom = frame.top + (layout.footer === false ? 720 : 672) * scale
-  for (const element of slide.querySelectorAll(':scope > h1, :scope > [data-field], [data-field] li, [data-field] figure')) {
-    const field = element.closest('[data-field]')?.dataset.field
-    if (field && !layout.fields[field]) continue
-    const owner = element.matches('h1, [data-field]') ? element : element.closest('[data-field]')
-    // The layout is drawn for its own number of points: with another number, that is the finding.
-    if (miscounted.has(owner)) continue
-    const box = element.getBoundingClientRect()
-    const state = fit(owner)
-    if (overflows(element) || box.right > frame.right - 24 * scale + 1 || box.top < frame.top - 1) {
-      if (element === owner) state.tight = true
-      else state.tightPoints.push(element)
+  const specOf = (owner) => (owner === title ? null : layout.fields[owner.dataset.field])
+  const measure = () => {
+    const states = new Map()
+    const state = (owner) => {
+      if (!states.has(owner)) states.set(owner, { tight: false, tightPoints: [], off: false, offPoints: [], lines: 0, captions: [] })
+      return states.get(owner)
     }
-    // A field that fits its own box but stands past the frame was pushed there by the text above it.
-    else if (box.bottom > bottom + 1) {
-      if (element === owner) state.off = true
-      else state.offPoints.push(element)
+    for (const element of slide.querySelectorAll(':scope > h1, :scope > [data-field], [data-field] li, [data-field] figure, [data-field] figcaption')) {
+      const field = element.closest('[data-field]')?.dataset.field
+      if (field && !layout.fields[field]) continue
+      const owner = element.matches('h1, [data-field]') ? element : element.closest('[data-field]')
+      // The layout is drawn for its own number of points and tags, and only for a field in the slide.
+      if (unmeasured.has(owner) || owner.parentElement !== slide || specOf(owner)?.glyph) continue
+      const here = state(owner)
+      // A caption is a small label under its photo, on one line.
+      if (element.matches('figcaption')) {
+        if (lineCount(element) > 1) here.captions.push(element)
+        continue
+      }
+      const box = element.getBoundingClientRect()
+      if (overflows(element) || box.right > frame.right - 24 * scale + 1 || box.top < frame.top - 1) {
+        if (element === owner) here.tight = true
+        else here.tightPoints.push(element)
+      }
+      // A field that fits its own box but stands past the frame was pushed there.
+      else if (box.bottom > bottom + 1) {
+        if (element === owner) here.off = true
+        else here.offPoints.push(element)
+      }
+      if (element === owner && specOf(owner)?.kind === 'label' && lineCount(element) > 1) here.lines = lineCount(element)
     }
+    return states
   }
+  const troubled = (state) => state && (state.tight || state.tightPoints.length || state.off || state.offPoints.length)
+  const states = measure()
+  // Whether the title is the cause: with a title of one word, does the field fit?
+  const byTitle = new Set()
+  const suspects = [...states].filter(([owner, state]) => owner !== title && troubled(state)).map(([owner]) => owner)
+  if (title && suspects.length && words(title) > 1) {
+    const kept = [...title.childNodes]
+    title.textContent = 'Titel'
+    const short = measure()
+    title.replaceChildren(...kept)
+    for (const owner of suspects) if (!troubled(short.get(owner))) byTitle.add(owner)
+  }
+  // A big figure in a row that gives way to the text below: what counts is whether it touches that text.
+  let titleSaid = false
+  for (const [field, spec] of Object.entries(layout.fields)) {
+    const element = spec.glyph && slide.querySelector(`:scope > [data-field="${field}"]`)
+    if (!element || unmeasured.has(element)) continue
+    const ink = inkBox(element, scale)
+    const touched = [...slide.querySelectorAll(':scope > h1, :scope > [data-field]')].filter((other) => {
+      if (other === element || other.matches('img')) return false
+      const box = other.getBoundingClientRect()
+      return box.left < ink.right && box.right > ink.left && box.top < ink.bottom - 1 && box.bottom > ink.top
+    })
+    const names = touched.map((other) => (other === title ? 'de titel' : `veld "${other.dataset.field}"`))
+    // A title past its words that pushes the text into the number is that one finding.
+    const long = title && over.get(title)
+    if (touched.length && long) titleSaid = true
+    if (touched.length) {
+      report(`${long ? `de titel heeft hoogstens ${long[1]} woorden, nu ${long[0]}: ` : ''}veld "${field}" raakt ${and(names)}: maak de titel${long ? '' : ' of de tekst'} korter`, element, ...touched)
+    }
+    else if (ink.top < frame.top - 1 || ink.right > frame.right - 24 * scale + 1) report(`veld "${field}" past niet: maak het korter`, element)
+  }
+  // What to do about a field that does not fit, by what it holds.
+  const ADVICE = { table: 'minder rijen of kortere cellen' }
   const pushed = []
   let long = null
-  for (const [owner, state] of fits) {
-    const title = owner.matches('h1')
-    const label = title ? 'de titel' : `veld "${owner.dataset.field}"`
+  for (const [owner, state] of states) {
+    const isTitle = owner === title
+    const kind = specOf(owner)?.kind
+    const label = isTitle ? 'de titel' : `veld "${owner.dataset.field}"`
     const points = (list, one, more) =>
       list.length === 1 ? `een punt in "${owner.dataset.field}" ${one}` : `${list.length} punten in "${owner.dataset.field}" ${more}`
-    const count = state.words ? `${state.words[0]} woorden, hoogstens ${state.words[1]}` : ''
-    if (state.tight || (state.words && state.tightPoints.length)) {
-      report(`${label} past niet${count && ` (${count})`}: maak de tekst korter`, owner, ...state.tightPoints)
+    const excess = over.get(owner)
+    const count = excess ? `${excess[0]} woorden, hoogstens ${excess[1]}` : ''
+    const advice = byTitle.has(owner) ? 'maak de titel of de tekst korter' : (ADVICE[kind] ?? 'maak de tekst korter')
+    if (kind === 'chart' && (state.tight || (state.off && !byTitle.has(owner)))) {
+      report(`${label} is te hoog voor de dia: minder rijen of een andere soort`, owner)
+    } else if (state.tight || (excess && state.tightPoints.length)) {
+      report(`${label} past niet${count && ` (${count})`}: ${advice}`, owner, ...state.tightPoints)
     } else if (state.tightPoints.length) {
-      report(`${points(state.tightPoints, 'past', 'passen')} niet: maak de tekst korter`, ...state.tightPoints)
+      report(`${points(state.tightPoints, 'past', 'passen')} niet: ${advice}`, ...state.tightPoints)
+    } else if (state.lines) {
+      report(`${label} staat op één regel, nu op ${state.lines}${count && ` (${count})`}: maak het korter`, owner)
+    } else if (state.captions.length) {
+      const many = state.captions.length > 1
+      report(`${many ? `${state.captions.length} bijschriften` : 'een bijschrift'} in "${owner.dataset.field}" ${many ? 'zijn' : 'is'} langer dan één regel: maak ${many ? 'ze' : 'het'} korter`, ...state.captions)
     } else {
-      if (state.words && title) long = { message: `de titel heeft hoogstens ${state.words[1]} woorden, nu ${state.words[0]}`, owner }
-      else if (state.words) report(`${label}: hoogstens ${state.words[1]} woorden, nu ${state.words[0]}`, owner)
+      const cause = isTitle || byTitle.has(owner) ? 'title' : 'own'
+      // A field past its words that runs off the slide by itself: its words are why, in the same finding.
+      const ownWords = excess && !isTitle && state.off && cause === 'own'
+      if (excess && isTitle) long = { message: `de titel heeft hoogstens ${excess[1]} woorden, nu ${excess[0]}`, owner }
+      else if (excess && !ownWords) report(`${label}: hoogstens ${excess[1]} woorden, nu ${excess[0]}`, owner)
       if (state.off && owner === long?.owner) continue
-      if (state.off) pushed.push({ name: label, elements: [owner] })
-      else if (state.offPoints.length) pushed.push({ name: points(state.offPoints, '', '').trim(), elements: state.offPoints, many: state.offPoints.length > 1 })
+      if (state.off) pushed.push({ name: ownWords ? `${label} (${count})` : label, elements: [owner], cause, kind })
+      else if (state.offPoints.length) pushed.push({ name: points(state.offPoints, '', '').trim(), elements: state.offPoints, many: state.offPoints.length > 1, cause, kind })
     }
   }
-  // Everything past the frame was pushed there by the same text above it: a title past its words
-  // is that text.
-  const tail = long ? '' : ': de titel of de tekst erboven is te lang'
-  if (long && !pushed.length) report(long.message, long.owner)
-  if (pushed.length) {
-    const names = pushed.map(({ name }) => name)
-    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} en ${names.at(-1)}` : names[0]
-    const verb = pushed.length > 1 || pushed[0].many ? 'vallen' : 'valt'
-    report(`${long ? `${long.message}: ` : ''}${list} ${verb} van de dia${tail}`, long?.owner, ...pushed.flatMap(({ elements }) => elements))
+  // A field that is not measured still has its words.
+  for (const [owner, [count, max]] of over) {
+    if (!states.has(owner)) report(`veld "${owner.dataset.field}": hoogstens ${max} woorden, nu ${count}`, owner)
   }
+  const fall = (list, tail, lead = '', ...more) => {
+    const names = and(list.map(({ name }) => name))
+    const verb = list.length > 1 || list[0].many ? 'vallen' : 'valt'
+    report(`${lead}${names} ${verb} van de dia${tail}`, ...more, ...list.flatMap(({ elements }) => elements))
+  }
+  // Everything the title pushes past the frame stands in one finding, with its words if it has too many.
+  const pushedByTitle = pushed.filter(({ cause }) => cause === 'title')
+  if (pushedByTitle.length) fall(pushedByTitle, long ? '' : ': maak de titel korter', long ? `${long.message}: ` : '', long?.owner)
+  else if (long && !titleSaid) report(long.message, long.owner)
+  // The rest stands where the layout puts it, and is too long itself; a photo there is pushed by that text.
+  const itself = pushed.filter(({ cause }) => cause === 'own')
+  const text = itself.filter(({ kind }) => kind !== 'photo' && kind !== 'photos')
+  if (itself.length) fall(text.length ? text : itself, ': maak de tekst korter')
+  footWraps.set(slide, [...slide.querySelectorAll(':scope > .slide__footer > span')].some((part) => lineCount(part) > 1))
   if (!wasCurrent) slide.classList.remove('is-current')
   return findings
 }
+
+// Slides whose footer runs onto a second line: the check reports it once per chapter.
+const footWraps = new WeakMap()
 
 /** Every finding in the deck, for scripts/check.mjs and the console. */
 export function check() {
   const findings = slides.flatMap((slide, index) =>
     checkSlide(slide).map(({ message, elements }) => ({ slide: index + 1, layout: slide.dataset.layout ?? '', message, elements })),
   )
+  // A footer on two lines is its chapter's, reported where the chapter starts; without one, the deck's title.
+  const reported = new Set()
+  slides.forEach((slide, index) => {
+    const chapter = chapters[index]
+    if (!footWraps.get(slide) || reported.has(chapter)) return
+    reported.add(chapter)
+    const start = chapter ? chapters.indexOf(chapter) : 0
+    const message = chapter
+      ? `data-chapter="${chapter}" past niet in de voet: een nummer en één of twee woorden`
+      : 'de <title> past niet in de voet: maak hem korter'
+    findings.push({ slide: start + 1, layout: slides[start].dataset.layout ?? '', message, elements: [] })
+  })
+  findings.sort((a, b) => a.slide - b.slide)
   // The deck's own choices are reported with its first slide.
   const controls = document.body.dataset.controls
   if (controls !== undefined && !SIDES.includes(controls)) {
     findings.unshift({ slide: 1, layout: slides[0]?.dataset.layout ?? '', message: `data-controls="${controls}" bestaat niet; wel: ${SIDES.join(', ')}`, elements: [] })
+  }
+  const theme = document.documentElement.dataset.theme
+  if (theme !== undefined && !Object.hasOwn(organisations, theme)) {
+    findings.unshift({ slide: 1, layout: slides[0].dataset.layout ?? '', message: `data-theme="${theme}" bestaat niet; wel: ${Object.keys(organisations).join(', ')}`, elements: [] })
   }
   // Without a language a screen reader reads the deck in its own, and a tagged pdf has none.
   if (!document.documentElement.lang.trim()) {

@@ -4,9 +4,10 @@
 // A field is `[data-field]` inside the slide; the title is always the slide's `<h1>`.
 // kind: 'text' (p, ul, ol, h3, strong; a list needs `items`), 'photo' (one img with alt),
 // 'photos' (`count` figures, each an img with alt and an optional figcaption), 'chart'
-// (a lintje-chart), 'table' (a table with a caption), 'label' (a few words on one line).
+// (a lintje-chart), 'table' (a table with a caption), 'label' (a few words on one line). `glyph`
+// is a big figure whose row gives way to the text below it: the check looks at its ink, not its box.
 
-/** @typedef {{ kind: string, required?: boolean, items?: [number, number], count?: number, words?: number, parts?: string }} Field */
+/** @typedef {{ kind: string, required?: boolean, items?: [number, number], count?: number, words?: number, parts?: string, glyph?: boolean }} Field */
 /** @typedef {{ name: string, ground: string, use: string, footer?: boolean, logo?: boolean, title?: string, titleWords?: number, fields: Record<string, Field> }} Layout */
 
 const photo = { kind: 'photo', required: true }
@@ -36,30 +37,30 @@ export const LAYOUTS = {
     },
   },
   'photo-closing-block': {
-    name: 'Foto · Afsluiting met blauw blok', ground: 'Titel en slot', footer: false, logo: true, title: 'Bedankt',
+    name: 'Foto · Afsluiting met blauw blok', ground: 'Titel en slot', footer: false, logo: true, title: 'Bedankt', titleWords: 8,
     use: 'De laatste dia, als spiegel van de titeldia.',
     fields: { photo: photo, text: { kind: 'text', required: true, words: 20 }, contact, payoff },
   },
   'photo-closing-panel': {
-    name: 'Foto · Afsluiting met paneel', ground: 'Titel en slot', footer: false, logo: true, title: 'Bedankt',
+    name: 'Foto · Afsluiting met paneel', ground: 'Titel en slot', footer: false, logo: true, title: 'Bedankt', titleWords: 6,
     use: 'De laatste dia, rustiger: een wit paneel op de foto.',
     fields: { photo: photo, text: { kind: 'text', required: true, words: 20 }, contact, payoff },
   },
   'blue-closing': {
-    name: 'Blauw · Afsluiting', ground: 'Titel en slot', footer: false, logo: true, title: 'Bedankt',
+    name: 'Blauw · Afsluiting', ground: 'Titel en slot', footer: false, logo: true, title: 'Bedankt', titleWords: 6,
     use: 'De laatste dia zonder foto, als spiegel van `blue-title`.',
     fields: { text: { kind: 'text', required: true, words: 20 }, contact, payoff },
   },
   'blue-closing-photo-strip': {
-    name: 'Blauw · Afsluiting met fotostrook', ground: 'Titel en slot', footer: false, logo: true, title: 'Bedankt',
+    name: 'Blauw · Afsluiting met fotostrook', ground: 'Titel en slot', footer: false, logo: true, title: 'Bedankt', titleWords: 2,
     use: 'De laatste dia met drie foto’s uit de presentatie.',
     fields: {
-      contact, text: { kind: 'text', required: true, words: 24 },
+      contact, text: { kind: 'text', required: true, words: 9 },
       photos: { kind: 'photos', required: true, count: 3 }, payoff,
     },
   },
   'photo-divider': {
-    name: 'Foto · Tussenpagina met kolom', ground: 'Foto',
+    name: 'Foto · Tussenpagina met kolom', ground: 'Foto', titleWords: 5,
     use: 'Het begin van een hoofdstuk, met een foto.',
     fields: {
       photo: photo, number: { kind: 'label', required: true, words: 1 }, label: { kind: 'label', words: 2 },
@@ -74,7 +75,7 @@ export const LAYOUTS = {
   'photo-quote': {
     name: 'Foto · Citaat', ground: 'Foto',
     use: 'Een citaat op een foto. De titel is onzichtbaar en telt voor het overzicht en de schermlezer.',
-    fields: { photo: photo, quote: { kind: 'text', required: true, words: 40 }, source: { kind: 'label', required: true, words: 12 } },
+    fields: { photo: photo, quote: { kind: 'text', required: true, words: 40 }, source: { kind: 'label', required: true, words: 6 } },
   },
   'photo-statement': {
     name: 'Foto · Stelling', ground: 'Foto', title: 'De stelling',
@@ -87,7 +88,7 @@ export const LAYOUTS = {
     fields: { photos: { kind: 'photos', required: true, count: 4 } },
   },
   'plain-agenda': {
-    name: 'Vlak · Agenda', ground: 'Vlak', title: 'Agenda',
+    name: 'Vlak · Agenda', ground: 'Vlak', title: 'Agenda', titleWords: 12,
     use: 'De agenda: drie tot vijf onderdelen, met wat de zaal na afloop weet.',
     fields: {
       topics: { kind: 'text', required: true, items: [3, 5], words: 60, parts: '<ol>, elk onderdeel een <li> met <h3> en <p>' },
@@ -95,9 +96,9 @@ export const LAYOUTS = {
     },
   },
   'plain-divider': {
-    name: 'Vlak · Tussenpagina met nummer', ground: 'Vlak',
+    name: 'Vlak · Tussenpagina met nummer', ground: 'Vlak', titleWords: 8,
     use: 'Het begin van een hoofdstuk, zonder foto: een groot nummer.',
-    fields: { number: { kind: 'label', required: true, words: 1 }, label: { kind: 'label', words: 3 }, text: { kind: 'text', words: 24 } },
+    fields: { number: { kind: 'label', required: true, words: 1, glyph: true }, label: { kind: 'label', words: 3 }, text: { kind: 'text', words: 24 } },
   },
   'plain-three-cards': {
     name: 'Vlak · Drie kaarten', ground: 'Vlak',
@@ -118,7 +119,7 @@ export const LAYOUTS = {
     fields: { portrait: { kind: 'photo' }, source: { kind: 'text', required: true, words: 16, parts: '<h3> met de naam en <p> met functie of datum' } },
   },
   'plain-three-figures': {
-    name: 'Vlak · Drie kerncijfers', ground: 'Vlak',
+    name: 'Vlak · Drie kerncijfers', ground: 'Vlak', titleWords: 12,
     use: 'Drie getallen die samen het verhaal vertellen.',
     fields: { figures: cards(3, '<ul>, elk een <li> met <strong> (het getal), <h3> en <p>') },
   },
@@ -150,7 +151,7 @@ export const LAYOUTS = {
   'plain-three-pillars': {
     name: 'Vlak · Drie pijlers', ground: 'Vlak',
     use: 'Eén kern met drie pijlers eronder. De titel is klein, de kern is de boodschap.',
-    fields: { key: { kind: 'label', required: true, words: 8 }, pillars: cards(3, '<ul>, elk een <li> met <h3> en <p>') },
+    fields: { key: { kind: 'label', required: true, words: 6 }, pillars: { ...cards(3, '<ul>, elk een <li> met <h3> en <p>'), words: 45 } },
   },
   'plain-steps': {
     name: 'Vlak · Stappen', ground: 'Vlak',
@@ -179,9 +180,9 @@ export const LAYOUTS = {
     fields: { table: { kind: 'table', required: true, items: [1, 6] } },
   },
   'blue-divider': {
-    name: 'Blauw · Tussenpagina met nummer', ground: 'Blauw',
+    name: 'Blauw · Tussenpagina met nummer', ground: 'Blauw', titleWords: 8,
     use: 'Het begin van een hoofdstuk, zonder foto: een groot nummer op blauw.',
-    fields: { number: { kind: 'label', required: true, words: 1 }, label: { kind: 'label', words: 3 }, text: { kind: 'text', words: 24 } },
+    fields: { number: { kind: 'label', required: true, words: 1, glyph: true }, label: { kind: 'label', words: 3 }, text: { kind: 'text', words: 24 } },
   },
   'blue-three-points': {
     name: 'Blauw · Drie punten', ground: 'Blauw',
@@ -199,22 +200,22 @@ export const LAYOUTS = {
     fields: { points: { kind: 'text', required: true, items: [3, 3], words: 45, parts: '<ol> met drie <li>' } },
   },
   'half-photo-right': {
-    name: 'Half · Foto rechts in vlak', ground: 'Half',
+    name: 'Half · Foto rechts in vlak', ground: 'Half', titleWords: 10,
     use: 'Tekst met een foto ernaast, op het lichte vlak.',
     fields: { photo: photo, text: { kind: 'text', required: true, words: 60, parts: 'een <p> en een <ul>' } },
   },
   'half-photo-left': {
-    name: 'Half · Foto links', ground: 'Half',
+    name: 'Half · Foto links', ground: 'Half', titleWords: 10,
     use: 'Tekst met een foto ervoor, op de witte pagina.',
     fields: { photo: photo, text: { kind: 'text', required: true, words: 60, parts: 'een <p> en een <ul>' } },
   },
   'half-two-photos': {
-    name: 'Half · Twee foto’s', ground: 'Half',
+    name: 'Half · Twee foto’s', ground: 'Half', titleWords: 10,
     use: 'Tekst met twee foto’s, elk met een bijschrift.',
     fields: { photos: { kind: 'photos', required: true, count: 2 }, text: { kind: 'text', required: true, words: 60, parts: 'een <p> en een <ul>' } },
   },
   'half-key-figure': {
-    name: 'Half · Kerncijfer met foto', ground: 'Half',
+    name: 'Half · Kerncijfer met foto', ground: 'Half', titleWords: 10,
     use: 'Eén getal dat telt, met een foto.',
     fields: { photo: photo, figure: { kind: 'text', required: true, words: 30, parts: '<strong> (het getal), <h3> en <p>' } },
   },
