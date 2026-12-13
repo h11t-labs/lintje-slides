@@ -319,7 +319,9 @@ function similar(a, b) {
 }
 
 function checkImage(img, where, report) {
-  if (!img.getAttribute('alt')?.trim()) report(`${where}: de foto heeft een alt-tekst, nu geen`)
+  // alt="" marks a photo that only sets the mood; a missing alt is one forgotten.
+  const alt = img.getAttribute('alt')
+  if (alt === null || (alt !== '' && !alt.trim())) report(`${where}: de foto heeft een alt-tekst, nu geen`)
   if (img.hasAttribute('data-focus') && !focusOf(img)) report(`${where}: data-focus="${img.dataset.focus}" is geen plek; schrijf één of twee getallen van 0 tot 100, zoals "60 30"`)
   if (img.complete && img.naturalWidth === 0) report(`${where}: de foto ${img.getAttribute('src')} laadt niet`)
 }
@@ -592,6 +594,12 @@ export function check() {
     findings.unshift({ slide: 1, layout: slides[0]?.dataset.layout ?? '', message: `data-controls="${controls}" bestaat niet; wel: ${SIDES.join(', ')}`, elements: [] })
   }
   const theme = document.documentElement.dataset.theme
+  // The emblem belongs to the theme; data-organisation is only the name beside it.
+  const emblem = document.body.dataset.emblem
+  const known = theme ?? 'rijksoverheid'
+  if (emblem !== undefined && Object.hasOwn(organisations, known) && emblem !== `embleem-${known}`) {
+    findings.unshift({ slide: 1, layout: slides[0].dataset.layout ?? '', message: `data-emblem="${emblem}" is niet het embleem van het thema ${known}: haal data-emblem weg, het embleem volgt data-theme`, elements: [] })
+  }
   if (theme !== undefined && !Object.hasOwn(organisations, theme)) {
     findings.unshift({ slide: 1, layout: slides[0].dataset.layout ?? '', message: `data-theme="${theme}" bestaat niet; wel: ${Object.keys(organisations).join(', ')}`, elements: [] })
   }
@@ -704,13 +712,14 @@ const helpButton = nav.querySelector('.slides-nav__help')
 const root = document.documentElement
 
 let shown = 0
-function show(number) {
+function show(number, { entering = false } = {}) {
   shown = number
   // A slide that goes out of view takes the focus with it: the new one gets it instead.
   const focused = !overviewOpen() && slides.some((slide, index) => index !== number - 1 && slide.contains(document.activeElement))
   slides.forEach((slide, index) => {
     slide.classList.toggle('is-current', index === number - 1)
     slide.classList.toggle('is-next', index === number)
+    slide.classList.toggle('is-entering', entering && index === number - 1)
   })
   count.textContent = `${number} / ${slides.length}`
   previous.disabled = number === 1
@@ -720,6 +729,17 @@ function show(number) {
   if (!presenting) status.textContent = `Dia ${number} van ${slides.length}${title ? `: ${title}` : ''}`
   if (focused) focusSlide(slides[number - 1])
   if (presenting) speak(number)
+  if (entering) built(slides[number - 1])
+}
+
+// A build plays once: when it ends or breaks off (the overview, print), the slide stands whole and
+// does not build again when it comes back.
+let builds = 0
+function built(slide) {
+  const build = ++builds
+  Promise.allSettled(slide.getAnimations({ subtree: true }).map((animation) => animation.finished)).then(() => {
+    if (build === builds) slide.classList.remove('is-entering')
+  })
 }
 
 // A slide takes the focus only while it has it, so Tab never stops at a slide on its own.
@@ -738,6 +758,13 @@ function clamp(number) {
 function go(number) {
   const target = clamp(number)
   if (target !== current()) location.hash = String(target)
+}
+
+// Only one step forward builds the next slide up; back, a jump or the overview shows it whole.
+let arriving = null
+function forward() {
+  if (current() < slides.length) arriving = current() + 1
+  go(current() + 1)
 }
 
 function scale() {
@@ -809,9 +836,9 @@ const local = location.protocol === 'file:'
 const origin = local ? '*' : location.origin
 const ours = (from) => (local ? from === 'null' || from.startsWith('file:') : from === location.origin)
 
-function tell() {
+function tell({ forward = false } = {}) {
   latest = Math.max(Date.now(), latest + 1)
-  const message = { lintjeSlides: 1, at: latest, slide: current(), dark: root.dataset.mode === 'dark' }
+  const message = { lintjeSlides: 1, at: latest, slide: current(), forward, dark: root.dataset.mode === 'dark' }
   channel?.postMessage(message)
   for (const peer of peers()) peer.postMessage(message, origin)
 }
@@ -824,6 +851,7 @@ function heard(message) {
   // A window with fewer slides stops at its last one and must not send that number back.
   const target = clamp(message.slide)
   if (target !== current()) following = target
+  if (message.forward === true && target === current() + 1) arriving = target
   go(target)
 }
 
@@ -877,7 +905,7 @@ if (presenting) {
       <div class="slides-presenter__controls">
         <lintje-button class="slides-presenter__previous" variant="secondary" icon="functioneel-delta-naar-links">Vorige</lintje-button>
         <lintje-button class="slides-presenter__forward" variant="primary" icon-right="functioneel-delta-naar-rechts">Volgende</lintje-button>
-        <lintje-button class="slides-presenter__close" variant="secondary" size="compact" icon="functioneel-kruis">Sluiten</lintje-button>
+        <lintje-button class="slides-presenter__close" variant="secondary" icon="functioneel-kruis">Sluiten</lintje-button>
       </div>
     </div>
     <section class="slides-presenter__now" aria-label="Huidige dia">
@@ -900,7 +928,7 @@ if (presenting) {
   // The view's own buttons page and close; the icons for the rest stand between them.
   speaker.querySelector('.slides-presenter__close').before(nav)
   speaker.querySelector('.slides-presenter__previous').addEventListener('click', () => go(current() - 1))
-  speaker.querySelector('.slides-presenter__forward').addEventListener('click', () => go(current() + 1))
+  speaker.querySelector('.slides-presenter__forward').addEventListener('click', forward)
   speaker.querySelector('.slides-presenter__close').addEventListener('click', () => {
     close()
     // A window the speaker opened by its address cannot close itself: it becomes the deck again.
@@ -1047,10 +1075,12 @@ for (const slide of slides) {
 // Back to an entry with another query fires popstate, and not always hashchange.
 function moved() {
   keepMode()
+  const entering = current() === arriving
+  arriving = null
   if (current() === shown) return
-  show(current())
+  show(current(), { entering })
   if (following === current()) following = null
-  else tell()
+  else tell({ forward: entering })
 }
 addEventListener('hashchange', moved)
 addEventListener('popstate', moved)
@@ -1063,7 +1093,7 @@ overviewButton.addEventListener('click', () => overview())
 modeButton.addEventListener('click', () => mode())
 modeButton.pressed = root.dataset.mode === 'dark'
 previous.addEventListener('click', () => go(current() - 1))
-next.addEventListener('click', () => go(current() + 1))
+next.addEventListener('click', forward)
 fullscreenButton.addEventListener('click', fullscreen)
 fullscreenButton.hidden = !document.fullscreenEnabled
 speakerButton.addEventListener('click', openSpeaker)
@@ -1099,10 +1129,10 @@ addEventListener('keydown', (event) => {
   }
   if (overviewOpen()) return overviewKey(event)
   const keys = {
-    ArrowRight: () => go(current() + 1),
-    ArrowDown: () => go(current() + 1),
-    PageDown: () => go(current() + 1),
-    ' ': () => go(current() + (event.shiftKey ? -1 : 1)),
+    ArrowRight: forward,
+    ArrowDown: forward,
+    PageDown: forward,
+    ' ': () => (event.shiftKey ? go(current() - 1) : forward()),
     ArrowLeft: () => go(current() - 1),
     ArrowUp: () => go(current() - 1),
     PageUp: () => go(current() - 1),

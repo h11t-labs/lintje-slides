@@ -41,8 +41,9 @@ en hij noemt de regel die de goede installeert.
 ## Een presentatie maken
 
 Kopieer het voorbeeld, `node_modules/@lintje/slides/examples/begrijpelijke-brieven.html`, naar
-je project, houd de dia's die je nodig hebt en vervang hun inhoud. Twee regels in de `<head>`
-laden het pakket:
+je project, houd de dia's die je nodig hebt en vervang hun inhoud. De foto's van het voorbeeld
+komen niet mee: ze staan naast het voorbeeld in het pakket, en de controle meldt elke foto die niet
+laadt tot je er een eigen foto voor in de plaats zet. Twee regels in de `<head>` laden het pakket:
 
 ```html
 <link rel="stylesheet" href="/node_modules/@lintje/slides/src/slides.css" />
@@ -141,6 +142,11 @@ deck zelf noemt (`data-theme`; een thema dat niet bestaat, laat dat van het deck
 deck noemt (`data-controls`), en `?check` toont de meldingen van de controle op de dia's. In de console geeft
 `slidesCheck()` dezelfde meldingen als een lijst.
 
+Het embleem op de eerste en de laatste dia is dat van het thema, met de naam van het thema ernaast.
+Een andere naam, zoals die van een dienst of directie, zet je met `data-organisation` op `<body>`;
+het embleem blijft dat van het thema. `data-emblem` op `<body>` mag alleen het embleem van het
+thema noemen (`embleem-rijksoverheid`): een ander meldt de controle.
+
 ## Presenteren
 
 Onderaan in het midden staat een balk met knoppen voor de vorige dia, de volgende dia, licht of
@@ -174,6 +180,11 @@ geldt in die browser ook voor andere pagina's met Lintje. Bladeren met de pijltj
 PageDown, Home en End, Escape en de knoppen werken altijd. Een toets in een veld of op een knop
 blijft daar: Enter of spatie op een knop drukt die knop.
 
+Gaat het deck één dia vooruit, met een toets, een clicker, de knop of vanuit de sprekersweergave,
+dan bouwt de nieuwe dia zich op: blokken openen en tekst komt omhoog. Eén terug, Home of End, een
+link, een keuze in het overzicht en het openen van het deck tonen de dia meteen helemaal. Met
+minder beweging aan in het systeem staat elke dia meteen.
+
 Het nummer van de dia staat in de URL (`#3`). Herlaad je de pagina of deel je de link, dan kom je
 op dezelfde dia uit. Ga je met Terug in de browser naar een dia van vóór je laatste D, dan blijft
 het scherm zoals het is en past de URL zich aan.
@@ -182,6 +193,12 @@ Een foto met `loading="lazy"` laadt het deck toch meteen: het toont pas als alle
 Met Ctrl+P druk je elke dia op een eigen pagina af, met zijn achtergronden, ook als het overzicht open
 staat. In een contrastthema van Windows tekent het deck de randen, opsommingstekens en lijnen die
 anders een kleur of schaduw zijn in de kleuren van het systeem.
+
+De dia is een vaste maat die in het venster past, zodat hij op elk scherm hetzelfde staat. Zoomen
+in de browser (Ctrl en +) maakt daarom de dia niet groter, alleen de balk, het venster Sneltoetsen
+en het overzicht. Wil je de tekst van dichterbij lezen, zoom dan in met twee vingers op een
+touchpad of scherm, open de pdf, of bekijk de dia's in het overzicht (O), dat met de browser
+meegroeit.
 
 ### Sprekersweergave
 

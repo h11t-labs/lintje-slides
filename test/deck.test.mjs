@@ -35,6 +35,21 @@ describe('a deck', () => {
   const shows = (page, number) =>
     page.waitForFunction((n) => [...document.querySelectorAll('.slide')].findIndex((slide) => slide.classList.contains('is-current')) === n - 1, number)
   const count = (page) => page.locator('.slides-nav__count').textContent()
+  /** The titles of the slides that start a build from now on, however short it is: a function that reads them. */
+  const watchBuilds = async (page) => {
+    await page.evaluate(() => {
+      window.builds = []
+      new MutationObserver((changes) => {
+        // Each change has the class before it; the next one, or the class now, is the class after it.
+        changes.forEach(({ target, oldValue }, index) => {
+          const after = changes.slice(index + 1).find((change) => change.target === target)?.oldValue ?? target.className
+          const has = (value) => value?.split(' ').includes('is-entering')
+          if (!has(oldValue) && has(after)) window.builds.push(target.querySelector('h1').textContent)
+        })
+      }).observe(document.body, { subtree: true, attributeFilter: ['class'], attributeOldValue: true })
+    })
+    return () => page.evaluate(() => window.builds)
+  }
   const disabled = (page, name) => page.locator(`.slides-nav__${name}`).evaluate((button) => button.disabled)
 
   describe('builds around a slide', () => {
@@ -172,6 +187,38 @@ describe('a deck', () => {
       assert.deepEqual([await disabled(page, 'previous'), await disabled(page, 'next')], [false, true])
       await page.locator('.slides-nav__previous').click()
       await shows(page, 4)
+    })
+
+    it('building the slide up only one step forward, and showing it whole otherwise', async () => {
+      const context = await theatre.browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'no-preference' })
+      const page = await theatre.open(DECK, { context })
+      const built = await watchBuilds(page)
+      const moves = [['ArrowRight', 2], ['Space', 3], ['ArrowLeft', 2], ['End', 5], ['Home', 1], ['PageDown', 2], ['Shift+Space', 1]]
+      for (const [key, number] of moves) {
+        await page.keyboard.press(key)
+        await shows(page, number)
+      }
+      // From the overview, also to the slide right after, and with a link.
+      await page.keyboard.press('o')
+      await page.locator('.slide').nth(1).click()
+      await shows(page, 2)
+      await page.evaluate(() => (location.hash = '#4'))
+      await shows(page, 4)
+      await page.locator('.slides-nav__next').click()
+      await shows(page, 5)
+      assert.deepEqual(await built(), ['Twee', 'Drie', 'Twee', 'Vijf'])
+      // A build that the overview breaks off stands whole when it closes.
+      await page.keyboard.press('o')
+      await page.waitForFunction(() => !document.querySelector('.slide.is-entering'))
+      await page.keyboard.press('Escape')
+      assert.equal(await page.locator('.slide.is-current').evaluate((slide) => slide.getAnimations({ subtree: true }).length), 0)
+      // And the build is what the class starts.
+      const plays = await page.locator('.slide.is-current').evaluate((slide) => {
+        slide.classList.add('is-entering')
+        return slide.getAnimations({ subtree: true }).length > 0
+      })
+      assert.equal(plays, true)
+      await context.close()
     })
 
     it('not with a key that belongs to a shortcut of the browser', async () => {
@@ -700,6 +747,19 @@ describe('a deck', () => {
       ])
     })
 
+    it('the label of either statement as a block', async () => {
+      const label = '<span data-field="label">Stelling</span><h1>Een stelling</h1>'
+      const page = await theatre.open(deck([slide('blue-statement', label), slide('photo-statement', `<img data-field="photo" src="${PHOTO}" alt="Een foto" />${label}`)]))
+      const blocks = await page.locator('[data-field="label"]').evaluateAll((labels) =>
+        labels.map((label) => {
+          const style = getComputedStyle(label)
+          return [style.backgroundColor !== 'rgba(0, 0, 0, 0)', style.padding, style.font]
+        }),
+      )
+      assert.equal(blocks[0][0], true)
+      assert.deepEqual(blocks[1], blocks[0])
+    })
+
     it('without an optional field, closing up where it stood', async () => {
       const steps = '<div data-field="steps"><ol><li><h3>Een</h3></li><li><h3>Twee</h3></li><li><h3>Drie</h3></li></ol></div>'
       const source = '<div data-field="source"><h3>Naam</h3></div>'
@@ -742,21 +802,33 @@ describe('a deck', () => {
       assert.ok(gaps[0] > 0, `de titel loopt ${-gaps[0]} px over de tweede foto`)
       assert.equal(Math.round(gaps[1]), 16)
     })
+
+    it('the contact of the closing with a strip of photos on the margin', async () => {
+      const figure = `<figure><img src="${PHOTO}" alt="Een foto" /></figure>`
+      const page = await theatre.open(
+        deck([slide('blue-closing-photo-strip', `<h1>Bedankt</h1><div data-field="contact"><p>Naam</p></div><p data-field="text">Een zin.</p><div data-field="photos">${figure.repeat(3)}</div>`)]),
+      )
+      const right = await page.evaluate(() => {
+        const slide = document.querySelector('.slide').getBoundingClientRect()
+        return Math.round(document.querySelector('[data-field="contact"]').getBoundingClientRect().right - slide.left)
+      })
+      assert.equal(right, 1280 - 72)
+    })
   })
 
   // Each test opens its own pair of windows, so it runs alone and fails alone.
   describe('with a speaker’s view', () => {
     const contexts = []
     after(() => Promise.all(contexts.map((context) => context.close())))
-    const context = async () => {
-      const context = await theatre.browser.newContext({ reducedMotion: 'reduce' })
+    const context = async (reducedMotion = 'reduce') => {
+      const context = await theatre.browser.newContext({ reducedMotion })
       contexts.push(context)
       return context
     }
 
     /** The deck on this slide, and the speaker's view it opens with S. */
-    const pair = async (hash = '') => {
-      const page = await theatre.open(DECK, { context: await context(), hash })
+    const pair = async (hash = '', reducedMotion) => {
+      const page = await theatre.open(DECK, { context: await context(reducedMotion), hash })
       const [speaker] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')])
       speaker.setDefaultTimeout(5000)
       await speaker.waitForSelector('html[data-slides-ready]', { state: 'attached' })
@@ -779,6 +851,12 @@ describe('a deck', () => {
       assert.equal(await notes(speaker), '<p class="slides-presenter__empty">Geen notities bij deze dia.</p>')
     })
 
+    it('with Previous, Next and Close of one size', async () => {
+      const { speaker } = await pair()
+      const heights = await speaker.locator('.slides-presenter__controls lintje-button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height))
+      assert.deepEqual(heights, [heights[0], heights[0], heights[0]])
+    })
+
     it('that follows the deck, with the notes of the slide', async () => {
       const { page, speaker } = await pair()
       await page.keyboard.press('ArrowRight')
@@ -787,10 +865,16 @@ describe('a deck', () => {
       assert.equal(await speaker.locator('.slides-presenter__next').getAttribute('aria-label'), 'Volgende dia: Drie')
     })
 
-    it('that the deck follows', async () => {
-      const { page, speaker } = await pair('#2')
+    it('that the deck follows, building the slide up for a step forward', async () => {
+      const { page, speaker } = await pair('#2', 'no-preference')
+      const built = await watchBuilds(page)
       await speaker.keyboard.press('ArrowRight')
       await shows(page, 3)
+      await speaker.keyboard.press('ArrowLeft')
+      await shows(page, 2)
+      await speaker.keyboard.press('ArrowRight')
+      await shows(page, 3)
+      assert.deepEqual(await built(), ['Drie', 'Drie'])
     })
 
     it('in the same mode', async () => {

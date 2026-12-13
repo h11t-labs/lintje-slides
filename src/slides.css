@@ -493,11 +493,11 @@ body {
   font: var(--slide-text-small);
 }
 
+/* The label of a statement is a block, as on blue-statement, in a mark's colours on the white panel. */
 .slide[data-layout='photo-statement'] > [data-field='label'] {
   grid-row: 4;
-  padding: 0;
-  color: var(--slide-sub);
-  font: var(--slide-text-kicker);
+  color: var(--slide-on-number);
+  background: var(--slide-number);
 }
 
 .slide[data-layout='photo-statement'] > h1 {
@@ -593,7 +593,7 @@ body {
 /* --- Titel en slot: the blue plane with a strip of photos ------------------------------------- */
 
 .slide[data-layout='blue-closing-photo-strip'] {
-  grid-template-columns: 24px 48px 640px 1fr 84px 24px;
+  grid-template-columns: 24px 48px 640px 1fr 48px 24px;
   grid-template-rows: 120px 48px auto auto minmax(0, 1fr) 16px 208px 48px;
   color: var(--slide-on-blue);
 }
@@ -1646,7 +1646,7 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
   font-variant-numeric: tabular-nums;
 }
 
-/* Opening a slide: a block opens from its left edge like the lint, a photo settles, and the title
+/* Opening a slide one step forward: a block opens from its left edge like the lint, a photo settles, and the title
    and fields rise in reading order, the items of a list just after their field. The plane stands
    at once: fading it in would flash the page's white between two blue slides. Only on screen, once the deck is ready; never in the overview, the pdf or with reduced
    motion. The footer and emblem are the frame and stay put. Calm enough to follow from the back of
@@ -1704,7 +1704,7 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
     visibility: hidden;
   }
 
-  html[data-slides-ready]:not(.slides-overview, .slides-pdf, .slides-speaking) .slide.is-current {
+  html[data-slides-ready]:not(.slides-overview, .slides-pdf, .slides-speaking) .slide.is-current.is-entering {
     &::after {
       animation: slide-block 850ms var(--slide-ease) 100ms backwards;
     }
