@@ -125,8 +125,11 @@ alleen aan `127.0.0.1` en `localhost`, en serveert geen puntbestanden (`.git`, `
 symlink die de map uit wijst.
 
 De pdf heeft een pagina per dia, de titel van het deck, een structuur met de taal van het deck en
-een bladwijzer per dia. Dat maakt hem leesbaar voor een screenreader, maar het is
-geen PDF/UA en niet met PAC of veraPDF gecontroleerd.
+een bladwijzer per dia. Dat maakt hem doorzoekbaar en leesbaar voor een screenreader, maar het is
+geen PDF/UA en niet met PAC of veraPDF gecontroleerd. RijksSans staat erin als gewoon lettertype,
+in de gewichten die de dia's gebruiken, zodat zoeken en kopiëren ook in Voorvertoning en Safari
+hele woorden geven; alleen de labels in een grafiek met een rand om de letters tekent Chromium als
+vorm.
 
 De controle meldt wat niet bij de indeling past (de vorm van de dia, de velden, de woorden en het
 aantal punten), wat een foto, grafiek of tabel mist, opmaak in de inhoud, en tekst die niet in zijn
