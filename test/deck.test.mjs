@@ -342,6 +342,27 @@ describe('a deck', () => {
       await page.waitForFunction(() => document.querySelector('.slides-nav').dataset.side === 'top')
     })
 
+    /** The gap between the bar and the current slide, in pixels, once the bar stands on this side. */
+    const gap = async (page, side) => {
+      await page.waitForFunction((side) => document.querySelector('.slides-nav').dataset.side === side, side)
+      return page.evaluate((side) => {
+        const nav = document.querySelector('.slides-nav').getBoundingClientRect()
+        const slide = document.querySelector('.slide.is-current').getBoundingClientRect()
+        return Math.round({ bottom: nav.top - slide.bottom, top: slide.top - nav.bottom, left: slide.left - nav.right, right: nav.left - slide.right }[side])
+      }, side)
+    }
+
+    it('in the margin beside the slide when the screen has one, on the side the deck or the URL names', async () => {
+      const tall = await theatre.open(DECK)
+      const right = await theatre.open(deck(SLIDES, { body: 'data-controls="right"' }))
+      const left = await theatre.open(deck(SLIDES, { body: 'data-controls="right"' }), { query: '?controls=left' })
+      await tall.setViewportSize({ width: 1280, height: 900 })
+      for (const page of [right, left]) await page.setViewportSize({ width: 1600, height: 720 })
+      const gaps = [await gap(tall, 'bottom'), await gap(right, 'right'), await gap(left, 'left')]
+      assert.ok(gaps.every((pixels) => pixels >= 0), String(gaps))
+      assert.equal(await tall.evaluate(() => document.documentElement.style.getPropertyValue('--slides-nav-scale')), '1')
+    })
+
     it('inside the footer band on a smaller screen', async () => {
       const page = await theatre.open(DECK, { hash: '#2' })
       await page.setViewportSize({ width: 1024, height: 576 })
@@ -359,6 +380,31 @@ describe('a deck', () => {
       await page.setViewportSize({ width: 320, height: 640 })
       const { left, right } = await page.locator('.slides-nav').evaluate((nav) => nav.getBoundingClientRect())
       assert.ok(left >= 0 && right <= 320, `${left} ${right}`)
+    })
+
+    it('out of sight after a key, and back when the mouse moves', async () => {
+      const page = await theatre.open(DECK)
+      await page.keyboard.press('ArrowRight')
+      assert.equal(await page.locator('.slides-nav.is-idle').count(), 1)
+      await page.mouse.move(200, 200)
+      await page.mouse.move(300, 300)
+      assert.equal(await page.locator('.slides-nav.is-idle').count(), 0)
+    })
+
+    it('with full screen on F and on its button', async () => {
+      const context = await theatre.browser.newContext({ reducedMotion: 'reduce' })
+      await context.addInitScript(() => {
+        window.asked = 0
+        Element.prototype.requestFullscreen = function () {
+          window.asked++
+          return Promise.resolve()
+        }
+      })
+      const page = await theatre.open(DECK, { context })
+      await page.keyboard.press('f')
+      await page.locator('.slides-nav__fullscreen').click()
+      assert.equal(await page.evaluate(() => window.asked), 2)
+      await context.close()
     })
 
     it('back after a tap on a touch screen', async () => {
