@@ -2,7 +2,7 @@
 // /node_modules/@lintje/slides/ and /node_modules/lintje/ always serve the copies this command was
 // installed with, wherever npm put them, so a deck and its scripts load one Lintje.
 import { createServer } from 'node:http'
-import { readdir, readFile, stat } from 'node:fs/promises'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -45,12 +45,40 @@ export function urlFor(file) {
   return null
 }
 
+// Each run of valid %-codes decoded; a broken one stays as written, so a bad URL is a 404, not a crash.
+export function decodePath(path) {
+  const decode = (codes) => {
+    try {
+      return decodeURIComponent(codes)
+    } catch {
+      return codes
+    }
+  }
+  return path.replace(/(?:%[0-9a-f]{2})+/gi, (codes) => (decode(codes) === codes ? codes.replace(/%[0-9a-f]{2}/gi, decode) : decode(codes)))
+}
+
+// Only what a deck can mean: no dotfiles (.git, .env), and no symlink that leads out of its mount.
+async function servable(pathname) {
+  if (pathname.split('/').some((segment) => segment.startsWith('.'))) return null
+  const file = fileFor(pathname)
+  if (!file) return null
+  const [, base] = mounts.find(([prefix]) => pathname.startsWith(prefix))
+  const [real, realBase] = await Promise.all([realpath(file), realpath(base)])
+  return real === realBase || real.startsWith(realBase.endsWith(sep) ? realBase : realBase + sep) ? real : null
+}
+
 export function serve(port = Number(process.env.PORT ?? 5190)) {
   const server = createServer(async (request, response) => {
-    let pathname = decodeURIComponent(new URL(request.url, 'http://x').pathname)
-    if (pathname.endsWith('/')) pathname += 'index.html'
-    const file = fileFor(pathname)
     try {
+      // Another Host is a page elsewhere that reached this port by DNS rebinding.
+      const { port: own } = server.address()
+      if (![`127.0.0.1:${own}`, `localhost:${own}`].includes(request.headers.host)) {
+        response.writeHead(403).end('Verboden')
+        return
+      }
+      let pathname = decodePath(new URL(request.url, 'http://x').pathname)
+      if (pathname.endsWith('/')) pathname += 'index.html'
+      const file = await servable(pathname)
       if (!file) throw new Error('outside')
       const body = await readFile(file)
       response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
@@ -72,23 +100,34 @@ export function urlOf(deck) {
 
 const skip = new Set(['node_modules', 'out'])
 
+// A deck has a <section> with the class slide, however the attribute is quoted. A code example
+// writes &lt;section and does not count.
+const SECTION = /<section\b[^>]*?\sclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi
+export function isDeck(html) {
+  return [...html.matchAll(SECTION)].some((match) => (match[1] ?? match[2] ?? match[3]).split(/\s+/).includes('slide'))
+}
+
 async function walk(dir, found) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (entry.name.startsWith('.') || skip.has(entry.name)) continue
     const path = join(dir, entry.name)
     if (entry.isDirectory()) await walk(path, found)
-    else if (entry.name.endsWith('.html') && (await readFile(path, 'utf8')).includes('class="slide"')) found.push(path)
+    else if (entry.name.endsWith('.html') && isDeck(await readFile(path, 'utf8'))) found.push(path)
   }
   return found
 }
 
-// A deck is a path, or the name of a deck in the project. Without one, every deck in the
-// project: each .html file with a <section class="slide">, outside node_modules/ and out/.
-export async function findDecks(names = []) {
-  const all = async () => (await walk(root, [])).map((path) => relative(root, path)).sort()
+/** Every deck of the project, relative to it: each .html file with a slide, outside node_modules/ and out/. */
+export async function allDecks() {
+  return (await walk(root, [])).map((path) => relative(root, path)).sort()
+}
+
+// A deck is a path, or the bare name of a deck in the project. Without one, every deck in the
+// project; serve also starts without any.
+export async function findDecks(names = [], { required = true } = {}) {
   if (!names.length) {
-    const decks = await all()
-    if (!decks.length) fail('geen deck gevonden: geef het pad van een .html-bestand')
+    const decks = await allDecks()
+    if (!decks.length && required) fail('geen deck gevonden: geef het pad van een .html-bestand')
     return decks
   }
   let known
@@ -100,11 +139,14 @@ export async function findDecks(names = []) {
       decks.push(relative(root, path))
       continue
     }
-    known ??= await all()
-    const file = basename(name).replace(/(\.html)?$/, '.html')
-    const deck = known.find((path) => basename(path) === file)
-    if (!deck) fail(`${name} bestaat niet, en geen deck in deze map heet ${file}`)
-    decks.push(deck)
+    // A path with a folder means that file, never another deck of the same name.
+    if (/[\\/]/.test(name)) fail(`${name} bestaat niet`)
+    known ??= await allDecks()
+    const file = name.replace(/(\.html)?$/, '.html')
+    const matches = known.filter((path) => basename(path) === file)
+    if (!matches.length) fail(`${name} bestaat niet, en geen deck in deze map heet ${file}`)
+    if (matches.length > 1) fail(`meer decks heten ${file}: ${matches.join(', ')}; geef het pad`)
+    decks.push(matches[0])
   }
   return decks
 }

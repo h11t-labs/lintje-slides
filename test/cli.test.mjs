@@ -1,15 +1,18 @@
 // The command in a project of its own, as someone who installed the package runs it: which decks it
 // finds, what check, pdf and bundle print and write, and when they refuse.
 import assert from 'node:assert/strict'
-import { cp, readFile, readdir, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, readdir, symlink, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
+import { execFile, spawn } from 'node:child_process'
 import { request } from 'node:http'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { serve } from '../cli/server.mjs'
-import { deck, project, repo, run, slide, words } from './helpers.mjs'
+import { PHOTO, deck, project, repo, run, slide, words } from './helpers.mjs'
 
 const list = (intro = 'Een zin.') => `<p data-field="intro">${intro}</p><ul data-field="points"><li>Een</li><li>Twee</li><li>Drie</li></ul>`
 const GOOD = deck([slide('band-list', list()), slide('band-list', list())])
@@ -33,9 +36,11 @@ describe('lintje-slides', () => {
     folder = await project({
       'goed.html': GOOD,
       'map/ook goed.html': GOOD,
+      'enkel.html': GOOD.replaceAll('class="slide"', "class='slide is-x'"),
       'fout.html': FAULTY,
       // None of these is a deck of the project.
       'pagina.html': '<!doctype html><title>Een pagina</title><p>Geen dia.</p>',
+      'uitleg.html': '<!doctype html><title>Uitleg</title><pre><code>&lt;section class="slide"&gt;</code></pre>',
       'out/oud.html': FAULTY,
       'node_modules/pakket/deck.html': FAULTY,
       '.verborgen/deck.html': FAULTY,
@@ -49,7 +54,7 @@ describe('lintje-slides', () => {
   describe('without a deck', () => {
     it('takes every deck of the project', async () => {
       const { code, stdout } = await cli('check')
-      assert.deepEqual(lines(stdout), ['fout.html: 2 meldingen', ...FINDINGS, "goed.html: 2 dia's, in orde", "map/ook goed.html: 2 dia's, in orde"])
+      assert.deepEqual(lines(stdout), ["enkel.html: 2 dia's, in orde", 'fout.html: 2 meldingen', ...FINDINGS, "goed.html: 2 dia's, in orde", "map/ook goed.html: 2 dia's, in orde"])
       assert.equal(code, 1)
     })
   })
@@ -70,6 +75,11 @@ describe('lintje-slides', () => {
       assert.deepEqual([code, lines(stderr)], [1, ['weg bestaat niet, en geen deck in deze map heet weg.html']])
     })
 
+    it('takes no other deck for a path that does not exist', async () => {
+      const { code, stderr } = await cli('check', 'weg/goed.html')
+      assert.deepEqual([code, lines(stderr)], [1, ['weg/goed.html bestaat niet']])
+    })
+
     it('says so when it stands outside the project', async () => {
       const { code, stderr } = await cli('check', join(repo, 'examples/begrijpelijke-brieven.html'))
       assert.equal(code, 1)
@@ -86,6 +96,23 @@ describe('lintje-slides', () => {
 
     it('fails on an unknown command', async () => {
       assert.equal((await cli('controleer')).code, 2)
+    })
+
+    it('shows how it works with --help or -h after a command', async () => {
+      const results = await Promise.all([cli('check', '--help'), cli('pdf', 'goed', '-h')])
+      assert.deepEqual(
+        results.map(({ code, stdout }) => [code, /^lintje-slides <opdracht>/.test(stdout)]),
+        [
+          [0, true],
+          [0, true],
+        ],
+      )
+    })
+
+    it('fails on an option it does not know', async () => {
+      const { code, stderr } = await cli('check', '-x', 'goed')
+      assert.equal(code, 2)
+      assert.match(stderr, /^-x hoort niet bij check/)
     })
 
     it('fails on an option of another command', async () => {
@@ -243,9 +270,9 @@ describe('the server', () => {
   after(() => new Promise((done) => server.close(done)))
 
   // fetch tidies a path before it sends it; this sends it as written.
-  const status = (path) =>
+  const status = (path, headers = {}) =>
     new Promise((done, fail) => {
-      request({ host: '127.0.0.1', port: server.address().port, path }, (response) => done(response.resume().statusCode)).on('error', fail).end()
+      request({ host: '127.0.0.1', port: server.address().port, path, headers }, (response) => done(response.resume().statusCode)).on('error', fail).end()
     })
 
   it('serves the project, the package and its Lintje', async () => {
@@ -260,5 +287,155 @@ describe('the server', () => {
     const up = '/..%2f'.repeat(repo.split('/').length)
     assert.equal(existsSync('/etc/hosts'), true)
     assert.deepEqual(await Promise.all([`${up}etc/hosts`, `/node_modules/lintje${up}etc/hosts`, '/weg.html'].map(status)), [404, 404, 404])
+  })
+
+  it('answers a broken %-code with 404, and keeps serving', async () => {
+    assert.deepEqual(await Promise.all(['/%E0', '/package%E0.json', '/package.json'].map((path) => status(path))), [404, 404, 200])
+  })
+
+  it('serves no dotfiles', async () => {
+    assert.equal(existsSync(join(repo, '.gitignore')), true)
+    assert.deepEqual(await Promise.all(['/.gitignore', '/test/../.gitignore', '/.git/HEAD'].map((path) => status(path))), [404, 404, 404])
+  })
+
+  // DNS rebinding: a website that points its own name at 127.0.0.1 sends its name as the Host.
+  it('refuses another Host', async () => {
+    const { port } = server.address()
+    assert.deepEqual(
+      await Promise.all([`localhost:${port}`, `example.com:${port}`, '127.0.0.1'].map((host) => status('/package.json', { host }))),
+      [200, 403, 403],
+    )
+  })
+})
+
+// lintje-slides serve as a process of its own, stopped by the test that starts it.
+function serveIn(cwd, env = {}) {
+  const child = spawn(process.execPath, [join(repo, 'bin/lintje-slides.mjs'), 'serve'], { cwd, env: { ...process.env, PORT: '0', ...env } })
+  const output = new Promise((done) => {
+    let text = ''
+    child.stdout.on('data', (chunk) => {
+      text += chunk
+      if (text.includes('\n')) done(text)
+    })
+    child.on('exit', () => done(text))
+  })
+  return { child, output }
+}
+
+describe('lintje-slides serve', () => {
+  it('starts in a folder without a deck', async () => {
+    const folder = await project({ 'leeg.txt': '' })
+    const { child, output } = serveIn(folder.dir)
+    const line = (await output).trimEnd()
+    child.kill()
+    await folder.remove()
+    assert.match(line, /^nog geen deck; de server serveert deze map op http:\/\/127\.0\.0\.1:\d+\/$/)
+  })
+
+  it('follows no symlink out of the project', async () => {
+    const folder = await project({ 'goed.html': GOOD, 'foto.png': Buffer.from(PHOTO.split(',')[1], 'base64') })
+    await symlink('/etc/hosts', join(folder.dir, 'hosts.txt'))
+    await symlink(join(folder.dir, 'foto.png'), join(folder.dir, 'ook-foto.png'))
+    const { child, output } = serveIn(folder.dir)
+    const origin = /http:\/\/[^/]+/.exec(await output)[0]
+    const codes = await Promise.all(['/hosts.txt', '/ook-foto.png', '/goed.html'].map(async (path) => (await fetch(origin + path)).status))
+    child.kill()
+    await folder.remove()
+    assert.deepEqual(codes, [404, 200, 200])
+  })
+
+  it('says so when PORT is no number', async () => {
+    const folder = await project({ 'goed.html': GOOD })
+    const { code, stderr } = await new Promise((done) =>
+      execFile(process.execPath, [join(repo, 'bin/lintje-slides.mjs'), 'serve'], { cwd: folder.dir, env: { ...process.env, PORT: 'vijf' } }, (error, stdout, stderr) =>
+        done({ code: error?.code ?? 0, stderr }),
+      ),
+    )
+    await folder.remove()
+    assert.deepEqual([code, stderr], [1, 'PORT moet een getal tot 65535 zijn, niet vijf\n'])
+  })
+
+  it('says so when the port is taken', async () => {
+    const taken = await serve(0)
+    const port = String(taken.address().port)
+    const folder = await project({ 'goed.html': GOOD })
+    const { child, output } = serveIn(folder.dir, { PORT: port })
+    let stderr = ''
+    child.stderr.on('data', (chunk) => (stderr += chunk))
+    const code = await new Promise((done) => child.on('exit', done))
+    await output
+    await new Promise((done) => taken.close(done))
+    await folder.remove()
+    assert.deepEqual([code, stderr], [1, `poort ${port} is bezet; kies een andere met PORT=…\n`])
+  })
+})
+
+// Two decks of one name, and a photo whose name has a % in it.
+describe('decks of the same name', () => {
+  let folder
+  before(async () => (folder = await project({ 'a/dup.html': GOOD, 'b/dup.html': GOOD })))
+  after(() => folder.remove())
+
+  it('takes none of them by the name alone', async () => {
+    const { code, stderr } = await run(folder.dir, 'check', 'dup')
+    assert.deepEqual([code, stderr], [1, 'meer decks heten dup.html: a/dup.html, b/dup.html; geef het pad\n'])
+  })
+
+  it('write apart, also when one runs alone', async () => {
+    const { code, stdout } = await run(folder.dir, 'pdf', 'a/dup.html')
+    assert.deepEqual([code, stdout], [0, 'out/a-dup.pdf\n'])
+  })
+})
+
+describe('a photo with a % in its name', () => {
+  it('loads, and the check goes on', async () => {
+    const photo = `<img data-field="photo" src="groei 50%.png" alt="Een foto" /><p data-field="text">Een zin.</p>`
+    const folder = await project({ 'foto.html': deck([slide('band-list', list()), slide('photo-panel', photo)]), 'groei 50%.png': Buffer.from(PHOTO.split(',')[1], 'base64') })
+    const { code, stdout, stderr } = await run(folder.dir, 'check')
+    await folder.remove()
+    assert.deepEqual([code, stdout, stderr], [0, "foto.html: 2 dia's, in orde\n", ''])
+  })
+})
+
+// A host that takes the connection and never answers: the page waits until Playwright gives up.
+describe('a photo on a host that does not answer', () => {
+  it('fails that deck and checks the next', { timeout: 90000 }, async () => {
+    const sockets = new Set()
+    const host = createServer((socket) => sockets.add(socket))
+    await new Promise((done) => host.listen(0, '127.0.0.1', done))
+    const url = `http://127.0.0.1:${host.address().port}/foto.png`
+    const photo = `<img data-field="photo" src="${url}" alt="Een foto" /><p data-field="text">Een zin.</p>`
+    const folder = await project({ 'a.html': deck([slide('band-list', list()), slide('photo-panel', photo)]), 'b.html': GOOD })
+    const { code, stdout, stderr } = await run(folder.dir, 'check')
+    for (const socket of sockets) socket.destroy()
+    host.close()
+    await folder.remove()
+    assert.deepEqual([code, stdout, stderr], [1, "b.html: 2 dia's, in orde\n", `a.html: laadt niet binnen 30 s; wacht nog op ${url}\n`])
+  })
+})
+
+// Without its Chromium the command names the line that installs the one it loads.
+describe('without Chromium', () => {
+  const noBrowsers = async (cwd, ...args) => {
+    const browsers = await mkdtemp(join(tmpdir(), 'lintje-slides-browsers-'))
+    return new Promise((done) =>
+      execFile(process.execPath, [join(repo, 'bin/lintje-slides.mjs'), ...args], { cwd, env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: browsers } }, (error, stdout, stderr) =>
+        done({ code: error?.code ?? 0, stderr }),
+      ),
+    )
+  }
+
+  it('says npx playwright where the project loads the same Playwright', async () => {
+    const { code, stderr } = await noBrowsers(repo, 'check', 'examples/sneller-beslissen.html')
+    assert.equal(code, 1)
+    assert.match(stderr, /^Chromium start niet \(.*\); eenmalig: npx playwright install chromium\n$/)
+  })
+
+  it('names its own Playwright where the project has another', async () => {
+    const folder = await project({ 'goed.html': GOOD, 'node_modules/playwright/package.json': '{ "name": "playwright", "version": "1.0.0" }' })
+    const { code, stderr } = await noBrowsers(folder.dir, 'check')
+    await folder.remove()
+    assert.equal(code, 1)
+    assert.match(stderr, new RegExp(`; eenmalig: node ${join(repo, 'node_modules/playwright/cli.js').replaceAll('/', '\\/')} install chromium\\n$`))
   })
 })

@@ -32,8 +32,10 @@ npm install --save-dev @lintje/slides
 npx playwright install chromium   # eenmalig, voor de controle en de pdf
 ```
 
-Het pakket brengt zijn eigen versie van Lintje mee. Start de opdrachten in de map van je project,
-waar `node_modules/` staat.
+Het pakket brengt zijn eigen versie van Lintje en Playwright mee. Start de opdrachten in de map van
+je project, waar `node_modules/` staat. Heeft je project een eigen Playwright van een andere
+versie, dan installeert `npx playwright` de Chromium van die andere; start de controle dan één keer,
+en hij noemt de regel die de goede installeert.
 
 ## Een presentatie maken
 
@@ -97,11 +99,16 @@ server of internet, en doet alles wat het deck via de server doet, de sprekerswe
 Lintje gaat alleen mee wat het deck tekent, de grafiek alleen als er een is; de rest van de
 grootte zijn vooral de foto's. Een foto van het web gaat er ook in; van een foto gaat alleen de
 `src` mee, niet `srcset`. Staat er nog iets buiten de bundel, of ontbreekt een bestand, dan meldt
-de opdracht dat en schrijft hij geen bundel. Hebben twee decks dezelfde naam, dan krijgt hun
-bestand in `out/` de map erbij. Zonder pad nemen de
-opdrachten elk deck in de map en eronder: elk `.html`-bestand met `<section class="slide">`,
-buiten `node_modules/` en `out/`. Een andere server die de map van het project serveert, werkt
-ook; `lintje-slides serve` levert altijd de versie van Lintje die bij het pakket hoort.
+de opdracht dat en schrijft hij geen bundel. Hebben twee decks in het project dezelfde naam, dan
+krijgt hun bestand in `out/` de map erbij (`out/a-brieven.pdf`), ook als je er één draait; met
+alleen de naam kiest de opdracht er dan geen, geef het pad. Zonder pad nemen de opdrachten elk deck
+in de map en eronder: elk `.html`-bestand met een `<section>` met de class `slide`, buiten
+`node_modules/` en `out/`. Een andere server die de map van het project serveert, werkt ook;
+`lintje-slides serve` levert altijd de versie van Lintje die bij het pakket hoort. Hij luistert
+alleen op 127.0.0.1, antwoordt alleen aan `127.0.0.1` en `localhost`, en serveert geen
+puntbestanden (`.git`, `.env`) en geen symlink die de map uit wijst. Een deck dat niet binnen
+30 seconden laadt, bijvoorbeeld door een foto op een host die niet antwoordt, is een fout; de
+opdracht noemt wat nog openstond en gaat door met het volgende deck.
 
 De controle meldt een onbekende indeling of veld, een `data-controls` dat geen plek is, een ontbrekend veld, te veel woorden of punten,
 een foto zonder alt-tekst, opmaak in de inhoud, en tekst die niet in zijn vak past. Een deck met
