@@ -246,13 +246,16 @@ controle meldt ze.
 | `veld "…": hoogstens … woorden, nu …` | De tekst past nog, maar is langer dan de indeling toelaat: schrap woorden. |
 | `… vallen van de dia: de titel of de tekst erboven is te lang` | De genoemde velden en punten zijn weggeduwd, ook een foto: maak de titel of het tekstveld erboven korter. Op de titeldia is het bijna altijd de titel. |
 | `de titel heeft hoogstens … woorden, nu …` | Kort de titel in; op de titeldia gaat de rest in de ondertitel. Met `: … vallen van de dia` erachter duwt de titel die velden weg: ze passen weer als de titel korter is. |
-| `de dia heeft één <h1> als titel, nu …` | Geef de dia precies één `<h1>`, direct in de `<section>`. |
+| `de dia heeft één <h1> als titel, nu …` of `de titel is een <h1>, nu een <h2>` | Geef de dia precies één `<h1>`, direct in de `<section>`. |
 | `veld "…" is een <…>, nu …` | Zet in het veld het element dat de indeling vraagt: een `<img>` voor een foto, een `<lintje-chart>` voor een grafiek, een `<table>` voor een tabel. |
 | `de tabel heeft een <caption>, nu geen` | Zet boven de rijen een `<caption>` die zegt wat de tabel laat zien. |
 | `een <th> zonder scope` | Geef elke kopcel `scope="col"` (boven een kolom) of `scope="row"` (voor een rij). |
 | `de tabel heeft geen rijen` | Zet de rijen in een `<tbody>`, of kies een andere indeling. |
 | `veld "…" ontbreekt` | Voeg het veld toe; `layouts.md` zegt wat erin hoort. |
-| `"…" is geen veld van …` | De melding noemt de velden die wel bestaan. |
+| `"…" is geen veld van …` | De melding noemt de velden die wel bestaan, of met `bedoel je "…"?` het veld dat je waarschijnlijk bedoelt. |
+| `veld "…" staat niet direct in de dia` | Haal het element eromheen weg: elk veld staat direct in de `<section>`. |
+| `<…> hoort niet in tekst` | Gebruik alleen de elementen van een tekstveld; kaarten en punten zijn een `<li>` in een `<ul>` of `<ol>`, geen `<div>`. |
+| `elke foto staat in een eigen <figure>` | Zet elke `<img>` van het veld in een `<figure>`, met een `<figcaption>` als het bijschrift erbij hoort. |
 | `heeft 3 punten, nu 4` | Neem het aantal punten dat de indeling heeft, of kies een andere. Of de punten passen, meet de controle pas als het aantal klopt. |
 | `<… style>` of `<… class>` | Haal de opmaak weg, ook van de `<section>` zelf (die heeft alleen `class="slide"`); wat de dia anders moet laten zien, is een andere indeling. |
 | `tekst zonder data-field` | Zet de losse tekst in een veld van de indeling, of haal hem weg. |

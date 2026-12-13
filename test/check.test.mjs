@@ -46,6 +46,7 @@ const CASES = [
   ['a layout that does not exist', slide('band-lijst', list()), ['onbekende indeling "band-lijst"']],
 
   ['no title', `<section class="slide" data-layout="band-list">${list()}</section>`, ['de dia heeft één <h1> als titel, nu geen']],
+  ['a title in another heading', `<section class="slide" data-layout="band-list"><h2>Titel</h2>${list()}</section>`, ['de titel is een <h1>, nu een <h2>']],
   ['two titles', slide('band-list', `<h1>Een</h1><h1>Twee</h1>${list()}`), ['de dia heeft één <h1> als titel, nu 2']],
   ['an empty title', slide('band-list', `<h1> </h1>${list()}`), ['de titel is leeg']],
   ['a title of the most words', slide('band-list', `<h1>${words(16)}</h1>${list()}`), []],
@@ -55,6 +56,9 @@ const CASES = [
   ['a required field missing', slide('band-list', list({ intro: '' })), ['veld "intro" ontbreekt']],
   ['an optional field missing', slide('band-chart', '<div data-field="chart"><lintje-chart></lintje-chart></div>'), []],
   ['a field of another layout', slide('band-list', `${list()}<p data-field="source">Bron</p>`), ['"source" is geen veld van band-list; wel: intro, points']],
+  // One mistake, one finding: a typo in a field's name, or a wrapper around the fields.
+  ['a typo in the name of a field', slide('band-list', `<p data-field="intro">Een zin.</p><ul data-field="point"><li>Een</li><li>Twee</li><li>Drie</li></ul>`), ['"point" is geen veld van band-list; bedoel je "points"?']],
+  ['fields in a wrapper', slide('band-list', `<div>${list()}</div>`), ['veld "intro" en veld "points" staan niet direct in de dia: haal de <div> eromheen weg']],
   ['content outside a field', slide('band-list', `${list()}<p>Los</p>`), ['<p> zonder data-field: alles op een dia staat in een veld']],
   ['text outside an element', slide('band-list', `${list()}Losse tekst`), ['tekst zonder data-field: alles op een dia staat in een veld']],
   ['a field twice', slide('band-list', `${list()}<p data-field="intro">Nog een zin.</p>`), ['veld "intro" staat er twee keer']],
@@ -68,10 +72,12 @@ const CASES = [
   ['a photo with a focus of one figure', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="30"`))), []],
   ['a photo with a focus that is no figure', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="links boven"`))), ['veld "photo": data-focus="links boven" is één of twee getallen van 0 tot 100, zoals "60 30"']],
   ['a photo with a focus past 100', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="50 120"`))), ['veld "photo": data-focus="50 120" is één of twee getallen van 0 tot 100, zoals "60 30"']],
+  ['a photo in a <div>', slide('photo-panel', panel(`<div data-field="photo"><img src="${PHOTO}" alt="Een foto" /></div>`)), ['veld "photo" is een <img>, nu een <div>']],
   ['a photo without alt', slide('photo-panel', panel(img(`src="${PHOTO}"`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
   ['a photo with an empty alt', slide('photo-panel', panel(img(`src="${PHOTO}" alt=" "`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
   ['a photo that does not load', slide('photo-panel', panel(img('src="/bestaat-niet.jpg" alt="Een foto"'))), ['veld "photo": de foto /bestaat-niet.jpg laadt niet']],
   ['the photos of a wall', slide('photo-wall', wall(4)), []],
+  ['photos of a wall without their figures', slide('photo-wall', `<div data-field="photos">${`<img src="${PHOTO}" alt="Een foto" />`.repeat(4)}</div>`), ['veld "photos": elke foto staat in een eigen <figure>']],
   ['a photo too few', slide('photo-wall', wall(3)), [`veld "photos" heeft 4 foto's, nu 3`]],
   ['a title slide without a photo', slide('blue-title', '<h1>Een titel</h1><p data-field="subtitle">Een ondertitel</p>'), []],
   ['a chapter on blue, without a photo', slide('blue-divider', '<span data-field="number">1</span><h1>Een hoofdstuk</h1>'), []],
@@ -107,6 +113,7 @@ const CASES = [
   ['a table with a head cell without scope', slide('band-table', '<div data-field="table"><table><caption>Een tabel</caption><thead><tr><th>Kop</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table></div>'), ['veld "table": een <th> zonder scope; zet scope="col" of scope="row"']],
 
   ['a tag that is no text', slide('band-list', list({ intro: '<p data-field="intro">Een <u>zin</u>.</p>' })), ['veld "intro": <u> hoort niet in tekst']],
+  ['cards in a <div>, not a list', slide('plain-three-cards', `<div data-field="cards">${'<div><h3>Kop</h3><p>Een zin.</p></div>'.repeat(3)}</div>`), ['veld "cards": <div> hoort niet in tekst']],
   ['a point too few', slide('band-list', list({ points: ['Een', 'Twee'] })), ['veld "points" heeft 3 tot 5 punten, nu 2']],
   ['a point too many', slide('band-list', list({ points: ['Een', 'Twee', 'Drie', 'Vier', 'Vijf', 'Zes'] })), ['veld "points" heeft 3 tot 5 punten, nu 6']],
   ['a card too few', slide('plain-three-cards', cards(['Een zin.', 'Een zin.'])), ['veld "cards" heeft 3 punten, nu 2']],

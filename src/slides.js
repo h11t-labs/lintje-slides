@@ -240,15 +240,23 @@ function words(element) {
     .filter((piece) => /[\p{L}\p{N}]/u.test(piece)).length
 }
 
-/** Reports what a field has against its kind; false when its number of points is not the layout's. */
+/** Reports what a field has against its kind; false when its fit says nothing more, as with a wrong number of points. */
 function checkField(name, field, element, report) {
   const where = `veld "${name}"`
   const lists = element.matches('ul, ol') ? [element] : [...element.querySelectorAll(':scope > ul, :scope > ol')]
   if (field.kind === 'photo') {
-    if (!element.matches('img')) report(`${where} is een <img>, nu een <${element.tagName.toLowerCase()}>`)
-    else checkImage(element, where, report)
+    if (!element.matches('img')) {
+      report(`${where} is een <img>, nu een <${element.tagName.toLowerCase()}>`)
+      return false
+    }
+    checkImage(element, where, report)
   } else if (field.kind === 'photos') {
     const images = [...element.querySelectorAll('img')]
+    // The layout lays out figures: a bare photo stands outside its grid.
+    if (images.some((img) => img.parentElement.tagName !== 'FIGURE' || img.parentElement.parentElement !== element)) {
+      report(`${where}: elke foto staat in een eigen <figure>`)
+      return false
+    }
     if (images.length !== field.count) report(`${where} heeft ${field.count} foto's, nu ${images.length}`)
     images.forEach((img) => checkImage(img, where, report))
   } else if (field.kind === 'chart') {
@@ -268,9 +276,10 @@ function checkField(name, field, element, report) {
       if (!rows || (field.items && rows > field.items[1])) return false
     }
   } else {
-    for (const node of element.querySelectorAll('*')) {
-      if (!TEXT_TAGS.has(node.tagName)) report(`${where}: <${node.tagName.toLowerCase()}> hoort niet in tekst`)
-    }
+    // A tag that does not belong is the finding: the points and the fit follow from it.
+    const strange = new Set([...element.querySelectorAll('*')].filter((node) => !TEXT_TAGS.has(node.tagName)).map((node) => node.tagName.toLowerCase()))
+    for (const tag of strange) report(`${where}: <${tag}> hoort niet in tekst`)
+    if (strange.size) return false
     if (field.items) {
       const count = lists.reduce((sum, list) => sum + list.children.length, 0)
       const [min, max] = field.items
@@ -281,6 +290,18 @@ function checkField(name, field, element, report) {
     }
   }
   return true
+}
+
+// Two names one or two letters apart, or one inside the other: a typo of a field.
+function similar(a, b) {
+  if (Math.min(a.length, b.length) > 2 && (a.includes(b) || b.includes(a))) return true
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length] <= 2
 }
 
 function checkImage(img, where, report) {
@@ -308,7 +329,10 @@ function checkSlide(slide) {
     return findings
   }
   const titles = slide.querySelectorAll(':scope > h1')
-  if (titles.length !== 1) report(`de dia heeft één <h1> als titel, nu ${titles.length || 'geen'}`)
+  // A title in another heading is that one finding, not also content outside a field.
+  const heading = titles.length ? null : slide.querySelector(':scope > :is(h2, h3, h4, h5, h6):not([data-field])')
+  if (heading) report(`de titel is een <h1>, nu een <${heading.tagName.toLowerCase()}>`, heading)
+  else if (titles.length !== 1) report(`de dia heeft één <h1> als titel, nu ${titles.length || 'geen'}`)
   else if (!titles[0].textContent.trim()) report('de titel is leeg')
 
   // One cause, one finding: what the words, the box and the points of a field say comes together.
@@ -323,13 +347,25 @@ function checkSlide(slide) {
   if (titles.length === 1) limit(titles[0], layout.titleWords ?? 16)
 
   const seen = new Set()
-  const miscounted = new Set()
+  const unmeasured = new Set()
+  // A field that is missing because it stands deeper or has a typo in its name is that one finding.
+  const explained = new Set()
+  const missing = Object.keys(layout.fields).filter((field) => !slide.querySelector(`:scope > [data-field="${field}"]`))
   for (const child of slide.children) {
-    if (child.matches('h1, aside[data-notes], .slide__footer, .slide__logo, .slide__findings, .slide__number')) continue
+    if (child === heading || child.matches('h1, aside[data-notes], .slide__footer, .slide__logo, .slide__findings, .slide__number')) continue
     const field = child.dataset.field
-    if (field === undefined) report(`<${child.tagName.toLowerCase()}> zonder data-field: alles op een dia staat in een veld`, child)
-    else if (!layout.fields[field]) report(`"${field}" is geen veld van ${name}; wel: ${Object.keys(layout.fields).join(', ')}`, child)
-    else if (seen.has(field)) report(`veld "${field}" staat er twee keer`, child)
+    if (field === undefined) {
+      const inner = [...new Set([...child.querySelectorAll('[data-field]')].map((element) => element.dataset.field))].filter((name) => missing.includes(name))
+      if (inner.length) {
+        const fields = and(inner.map((name) => `veld "${name}"`))
+        report(`${fields} ${inner.length > 1 ? 'staan' : 'staat'} niet direct in de dia: haal de <${child.tagName.toLowerCase()}> eromheen weg`, child)
+        inner.forEach((name) => explained.add(name))
+      } else report(`<${child.tagName.toLowerCase()}> zonder data-field: alles op een dia staat in een veld`, child)
+    } else if (!layout.fields[field]) {
+      const meant = missing.find((name) => !explained.has(name) && similar(name, field))
+      if (meant) explained.add(meant)
+      report(`"${field}" is geen veld van ${name}; ${meant ? `bedoel je "${meant}"?` : `wel: ${Object.keys(layout.fields).join(', ')}`}`, child)
+    } else if (seen.has(field)) report(`veld "${field}" staat er twee keer`, child)
     else seen.add(field)
   }
   if ([...slide.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim())) {
@@ -338,10 +374,10 @@ function checkSlide(slide) {
   for (const [field, spec] of Object.entries(layout.fields)) {
     const element = slide.querySelector(`:scope > [data-field="${field}"]`)
     if (!element) {
-      if (spec.required) report(`veld "${field}" ontbreekt`)
+      if (spec.required && !explained.has(field)) report(`veld "${field}" ontbreekt`)
       continue
     }
-    if (!checkField(field, spec, element, (message) => report(message, element))) miscounted.add(element)
+    if (!checkField(field, spec, element, (message) => report(message, element))) unmeasured.add(element)
     limit(element, spec.words)
   }
   // Styling belongs to the layout: a style or class in the content is a way around it.
@@ -365,8 +401,8 @@ function checkSlide(slide) {
     const field = element.closest('[data-field]')?.dataset.field
     if (field && !layout.fields[field]) continue
     const owner = element.matches('h1, [data-field]') ? element : element.closest('[data-field]')
-    // The layout is drawn for its own number of points: with another number, that is the finding.
-    if (miscounted.has(owner)) continue
+    // The layout is drawn for its own number of points and tags, and only for a field in the slide.
+    if (unmeasured.has(owner) || owner.parentElement !== slide) continue
     const box = element.getBoundingClientRect()
     const state = fit(owner)
     if (overflows(element) || box.right > frame.right - 24 * scale + 1 || box.top < frame.top - 1) {
