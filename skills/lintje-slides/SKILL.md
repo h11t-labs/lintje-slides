@@ -102,7 +102,7 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
 | drie getallen samen | `plain-three-figures` |
 | een verloop of een vergelijking in cijfers tonen | `band-chart` |
 | precieze waarden laten opzoeken, tot zes rijen | `band-table` |
-| een werkwijze in stappen | `plain-steps` (vier) |
+| een werkwijze in stappen | `plain-steps` (drie of vier) |
 | momenten in de tijd | `plain-schedule` (vier, met een eindpunt) |
 | twee keuzes naast elkaar, met een voorstel | `plain-two-columns` (rechts is het voorstel) |
 | oud tegenover nieuw | `plain-before-after` |

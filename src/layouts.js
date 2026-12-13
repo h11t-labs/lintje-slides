@@ -144,7 +144,7 @@ export const LAYOUTS = {
     fields: { key: { kind: 'label', required: true, words: 6 }, pillars: { ...cards(3, '<ul>, elk een <li> met <h3> en <p>'), words: 45 } },
   },
   'plain-steps': {
-    use: 'Vier stappen achter elkaar, met wat ze opleveren.',
+    use: 'Drie of vier stappen achter elkaar, met wat ze opleveren.',
     fields: {
       steps: { kind: 'text', required: true, items: [3, 4], words: 60, parts: '<ol>, elk een <li> met <h3> en <p>' },
       result: { kind: 'text', words: 16, parts: '<h3> en <p>' },
@@ -180,7 +180,7 @@ export const LAYOUTS = {
   },
   'blue-summary': {
     use: 'Wat de zaal onthoudt: drie zinnen, aan het eind.',
-    fields: { points: { kind: 'text', required: true, items: [3, 3], words: 45, parts: '<ol> met drie <li>' } },
+    fields: { points: { kind: 'text', required: true, items: [3, 3], words: 45, parts: '<ol> met <li>' } },
   },
   'half-photo-right': {
     titleWords: 10,
