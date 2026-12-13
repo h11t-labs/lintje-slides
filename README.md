@@ -22,8 +22,9 @@ De drieëndertig indelingen staan in vijf ondergronden: foto, licht vlak, blauwe
 beeld. De skill in [`skills/lintje-slides/`](skills/lintje-slides/SKILL.md) beschrijft ze
 allemaal, met hun velden en wanneer je welke kiest.
 [`examples/begrijpelijke-brieven.html`](examples/begrijpelijke-brieven.html) gebruikt elke
-indeling één keer; [`examples/sneller-beslissen.html`](examples/sneller-beslissen.html) is een
-kort deck met de andere grafieksoorten die op een dia passen.
+indeling één keer, met een `grouped-bar`; [`examples/sneller-beslissen.html`](examples/sneller-beslissen.html)
+is een kort deck met zes andere grafieksoorten. De eenvoudigste soorten, zoals `bar`, `line` en
+`pie`, staan in geen voorbeeld; de skill geeft van elke soort de vorm.
 
 ## Installeren
 
