@@ -897,7 +897,7 @@ if (presenting) {
       <div class="slides-presenter__controls">
         <lintje-button class="slides-presenter__previous" variant="secondary" icon="functioneel-delta-naar-links">Vorige</lintje-button>
         <lintje-button class="slides-presenter__forward" variant="primary" icon-right="functioneel-delta-naar-rechts">Volgende</lintje-button>
-        <lintje-button class="slides-presenter__close" variant="secondary" size="compact" icon="functioneel-kruis">Sluiten</lintje-button>
+        <lintje-button class="slides-presenter__close" variant="secondary" icon="functioneel-kruis">Sluiten</lintje-button>
       </div>
     </div>
     <section class="slides-presenter__now" aria-label="Huidige dia">

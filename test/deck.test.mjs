@@ -851,6 +851,12 @@ describe('a deck', () => {
       assert.equal(await notes(speaker), '<p class="slides-presenter__empty">Geen notities bij deze dia.</p>')
     })
 
+    it('with Previous, Next and Close of one size', async () => {
+      const { speaker } = await pair()
+      const heights = await speaker.locator('.slides-presenter__controls lintje-button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height))
+      assert.deepEqual(heights, [heights[0], heights[0], heights[0]])
+    })
+
     it('that follows the deck, with the notes of the slide', async () => {
       const { page, speaker } = await pair()
       await page.keyboard.press('ArrowRight')
