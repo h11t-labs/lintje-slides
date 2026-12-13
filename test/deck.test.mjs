@@ -587,8 +587,14 @@ describe('a deck', () => {
 
     /** The width the chart drew for, and the width it has on the slide. */
     const widths = async (page) => {
-      const svg = page.locator('lintje-chart svg[viewBox]').first()
+      const svg = page.locator('lintje-chart svg.lintje-chart__svg').first()
       await svg.waitFor({ state: 'attached' })
+      // A chart may draw once at a default width before it has measured itself (WebKit on Linux).
+      await svg.evaluate((element) => new Promise((resolve) => {
+        const settled = () => (element.viewBox.baseVal.width === element.clientWidth ? resolve() : requestAnimationFrame(settled))
+        settled()
+        setTimeout(resolve, 3000)
+      }))
       return svg.evaluate((element) => [element.viewBox.baseVal.width, element.clientWidth])
     }
 
