@@ -118,7 +118,7 @@ De pdf heeft een pagina per dia, de titel van het deck, een structuur met de taa
 een bladwijzer per dia. Dat maakt hem leesbaar voor een screenreader, maar het is
 geen PDF/UA en niet met PAC of veraPDF gecontroleerd.
 
-De controle meldt een onbekende indeling of veld, een `data-controls` dat geen plek is, een ontbrekend veld, te veel woorden of punten,
+De controle meldt een deck zonder taal (`lang` op `<html>`), een onbekende indeling of veld, een `data-controls` dat geen plek is, een ontbrekend veld, te veel woorden of punten,
 een foto zonder alt-tekst, opmaak in de inhoud, en tekst die niet in zijn vak past. Een deck met
 meldingen krijgt geen pdf en geen bundel, maar wel zijn beelden en zijn overzicht: die zijn om
 naar te kijken. Het overzicht is dat van het deck (toets O), als één png met elke dia genummerd en

@@ -341,6 +341,10 @@ export function check() {
   if (controls !== undefined && !SIDES.includes(controls)) {
     findings.unshift({ slide: 1, layout: slides[0]?.dataset.layout ?? '', message: `data-controls="${controls}" bestaat niet; wel: ${SIDES.join(', ')}`, elements: [] })
   }
+  // Without a language a screen reader reads the deck in its own, and a tagged pdf has none.
+  if (!document.documentElement.lang.trim()) {
+    findings.unshift({ slide: 1, layout: slides[0]?.dataset.layout ?? '', message: 'het deck heeft geen taal: zet lang="nl" op <html>', elements: [] })
+  }
   return findings
 }
 
