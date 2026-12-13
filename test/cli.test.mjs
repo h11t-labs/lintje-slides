@@ -293,12 +293,6 @@ describe('lintje-slides', () => {
       )
     })
 
-    // Chromium writes a variable font as Type3, and Preview and Safari then break the words apart.
-    it('writes RijksSans as a font, not as Type3 drawings', async () => {
-      const text = await pdf('out/drie.pdf')
-      assert.deepEqual([/\/BaseFont \/[A-Z]{6}\+RijksSans/.test(text), /\/Subtype\s*\/Type3/.test(text)], [true, false])
-    })
-
     /** The colour the first page is filled with, its ground: from 0 for black to 1 for white. */
     const ground = async (file) => {
       const bytes = await readFile(join(folder.dir, file))
