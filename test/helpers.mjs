@@ -5,11 +5,19 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import * as playwright from 'playwright'
 import { serve } from '../cli/server.mjs'
 
 export const repo = fileURLToPath(new URL('..', import.meta.url))
 const bin = join(repo, 'bin/lintje-slides.mjs')
+
+/**
+ * The browser the deck tests run in: Chromium, or WebKit with LINTJE_SLIDES_BROWSER=webkit, the
+ * engine of Safari, where a bundle opens with a double click on a Mac. The command itself always
+ * uses Chromium.
+ */
+export const engine = process.env.LINTJE_SLIDES_BROWSER ?? 'chromium'
+export const browserType = playwright[engine]
 
 /** A 1 × 1 PNG: a photo that loads without a file. */
 export const PHOTO =
@@ -48,7 +56,7 @@ export function words(count) {
  */
 export async function stage() {
   const server = await serve(0)
-  const browser = await chromium.launch()
+  const browser = await browserType.launch()
   const origin = `http://127.0.0.1:${server.address().port}`
   let number = 0
   return {

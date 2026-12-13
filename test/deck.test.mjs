@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { after, before, describe, it } from 'node:test'
 import { LAYOUTS } from '../src/layouts.js'
-import { PHOTO, deck, slide, stage } from './helpers.mjs'
+import { PHOTO, deck, engine, slide, stage } from './helpers.mjs'
 
 const list = '<p data-field="intro">Een zin.</p><ul data-field="points"><li>Een</li><li>Twee</li><li>Drie</li></ul>'
 const SLIDES = [
@@ -367,7 +367,8 @@ describe('a deck', () => {
       assert.equal(await page.locator('.slides-nav.is-idle').count(), 0)
     })
 
-    it('without full screen in a frame that may not have it', async () => {
+    // WebKit has no Permissions-Policy for full screen.
+    it('without full screen in a frame that may not have it', { skip: engine === 'webkit' && 'WebKit kent fullscreen=() niet' }, async () => {
       const page = await theatre.browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })
       const errors = []
       page.on('pageerror', (error) => errors.push(error.message))
@@ -472,7 +473,8 @@ describe('a deck', () => {
       assert.deepEqual(printed, ['exact', 'none', 'none', 'none', 'block', 'none', 'none'])
     })
 
-    it('marks the current slide in the overview and draws the kussentje in system colours', async () => {
+    // Playwright emulates forced colours in Chromium only.
+    it('marks the current slide in the overview and draws the kussentje in system colours', { skip: engine === 'webkit' && 'WebKit emuleert geen forced colors' }, async () => {
       const context = await theatre.browser.newContext({ forcedColors: 'active', reducedMotion: 'reduce' })
       const points = slide('band-list', '<p data-field="intro">Een zin.</p><div data-field="points"><ul><li>Een</li><li>Twee</li><li>Drie</li></ul></div>')
       const page = await theatre.open(deck([SLIDES[0], points, ...SLIDES.slice(2)]), { context, hash: '#2' })
