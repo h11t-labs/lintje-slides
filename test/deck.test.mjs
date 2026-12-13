@@ -545,6 +545,30 @@ describe('a deck', () => {
     })
   })
 
+  // CI checks the examples in the new style, rijksoverheid, light and dark, at 1280 × 720. Each
+  // other way they can be shown still fits, once.
+  describe('fits the example decks', () => {
+    const ways = [
+      ['in the classic style', { classic: true }],
+      ['in another theme, in dark', { query: '?theme=defensie&mode=dark' }],
+      ['on a screen of 1920 × 1080', { viewport: { width: 1920, height: 1080 } }],
+      ['on a phone', { viewport: { width: 390, height: 844 } }],
+    ]
+    for (const name of ['begrijpelijke-brieven', 'sneller-beslissen']) {
+      for (const [way, { classic, query = '', viewport }] of ways) {
+        it(`${name} ${way}`, async () => {
+          let html = await readFile(new URL(`../examples/${name}.html`, import.meta.url), 'utf8')
+          if (classic) html = html.replace(' data-style-version="new"', '')
+          const context = await theatre.browser.newContext({ viewport: viewport ?? { width: 1280, height: 720 }, reducedMotion: 'reduce' })
+          const page = await theatre.open(html, { context, query, path: `/examples/${name}-${ways.findIndex(([other]) => other === way)}.html` })
+          const findings = await page.evaluate(() => window.slidesCheck())
+          await context.close()
+          assert.deepEqual(findings, [])
+        })
+      }
+    }
+  })
+
   // The slide is drawn at 1280 × 720 and scaled to the screen: a chart that measured its scaled box
   // would draw wider than its field and squeeze its text, as with Lintje 0.13.2 at 1920 × 1080.
   describe('draws a chart at the size of the slide', () => {
