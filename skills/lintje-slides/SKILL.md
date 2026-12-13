@@ -161,6 +161,8 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
 
 - **Elke dia heeft één `<h1>`**, hoogstens 16 woorden. Al het andere staat in een element met
   `data-field`, met een veldnaam van de indeling.
+- **Een veld dat niet verplicht is, mag weg**: de indeling sluit dan aan. Zonder `result` nemen
+  de stappen van `plain-steps` de hele breedte, zonder `portrait` staat de naam onder het citaat.
 - **De opmaak komt uit de indeling.** Schrijf geen `style` en geen `class` in de inhoud; de enige
   uitzondering is `data-focus` op een foto. Een andere opmaak is een andere indeling.
 - **In een tekstveld** staan `<p>`, `<ul>`/`<ol>` met `<li>`, `<h3>`, `<h4>`, `<strong>`, `<em>`,

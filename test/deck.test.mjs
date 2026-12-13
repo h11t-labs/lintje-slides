@@ -535,6 +535,31 @@ describe('a deck', () => {
         ['wit', 'blauw', 'wit', 'wit', 'blauw'],
       ])
     })
+
+    it('without an optional field, closing up where it stood', async () => {
+      const steps = '<div data-field="steps"><ol><li><h3>Een</h3></li><li><h3>Twee</h3></li><li><h3>Drie</h3></li></ol></div>'
+      const source = '<div data-field="source"><h3>Naam</h3></div>'
+      const page = await theatre.open(
+        deck([
+          slide('plain-steps', `${steps}<div data-field="result"><h3>Het resultaat</h3><p>Een zin.</p></div>`),
+          slide('plain-steps', steps),
+          slide('plain-quote-portrait', `<h1>Een citaat</h1><img data-field="portrait" src="${PHOTO}" alt="Een portret" />${source}`),
+          slide('plain-quote-portrait', `<h1>Een citaat</h1>${source}`),
+        ]),
+      )
+      const laid = await page.evaluate(() => {
+        document.documentElement.classList.add('slides-pdf')
+        const [withResult, withoutResult, withPortrait, withoutPortrait] = [...document.querySelectorAll('.slide')]
+        const left = (slide, selector) => Math.round(slide.querySelector(selector).getBoundingClientRect().left - slide.getBoundingClientRect().left)
+        const width = (slide) => Math.round(slide.querySelector('[data-field="steps"]').getBoundingClientRect().width)
+        return {
+          plane: [withResult, withoutResult].map((slide) => getComputedStyle(slide, '::before').content),
+          steps: [width(withResult), width(withoutResult)],
+          source: [withPortrait, withoutPortrait].map((slide) => left(slide, '[data-field="source"]') - left(slide, 'h1')),
+        }
+      })
+      assert.deepEqual(laid, { plane: ['""', 'none'], steps: [730, 1136], source: [120, 0] })
+    })
   })
 
   describe('with a speaker’s view', () => {

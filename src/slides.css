@@ -876,6 +876,11 @@ body {
   align-self: center;
 }
 
+/* Without a portrait the name stands under the quote. */
+.slide[data-layout='plain-quote-portrait']:not(:has(> [data-field='portrait'])) > [data-field='source'] {
+  grid-column: 2 / 5;
+}
+
 .slide[data-layout='plain-quote-portrait'] [data-field='source'] h3 {
   font: 700 18pt/1.2 var(--font-ui);
 }
@@ -898,8 +903,7 @@ body {
 .slide[data-layout='plain-two-columns'] > :is([data-field='left'], [data-field='right']) {
   grid-row: 4;
   box-sizing: border-box;
-  height: 420px;
-  margin-top: -4px;
+  height: 416px;
   padding: var(--space-8);
   background: var(--slide-card);
 }
@@ -1130,23 +1134,28 @@ body {
   font: var(--slide-text-point);
 }
 
-/* Steps: the plane only on the right, beside the steps on the page. */
+/* Steps: the plane only on the right, beside the steps on the page, and only for a result. */
 .slide[data-layout='plain-steps']::before {
   margin-left: 845px;
 }
 
-.slide[data-layout='plain-steps'] {
-  grid-template-columns: 72px 730px 83px 323px 1fr;
-  grid-template-rows: 56px minmax(120px, auto) minmax(0, 1fr) 48px;
+.slide[data-layout='plain-steps']:not(:has(> [data-field='result']))::before {
+  content: none;
 }
 
-.slide[data-layout='plain-steps'] > h1 {
-  padding-bottom: var(--space-5);
+/* The plane's common rows: a longer title pushes the steps down. */
+.slide[data-layout='plain-steps'] {
+  grid-template-columns: 72px 730px 83px 323px 1fr;
+  grid-template-rows: 56px minmax(128px, auto) 16px minmax(0, 1fr) 48px;
 }
 
 .slide[data-layout='plain-steps'] > [data-field='steps'] {
-  grid-area: 3 / 2;
+  grid-area: 4 / 2;
   align-self: start;
+}
+
+.slide[data-layout='plain-steps']:not(:has(> [data-field='result'])) > [data-field='steps'] {
+  grid-column: 2 / 5;
 }
 
 .slide[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps']) {
@@ -1194,7 +1203,7 @@ body {
 }
 
 .slide[data-layout='plain-steps'] > [data-field='result'] {
-  grid-area: 3 / 4;
+  grid-area: 4 / 4;
   margin-top: var(--space-10);
 }
 
@@ -1387,7 +1396,7 @@ body {
 }
 
 .slide[data-layout='blue-summary'] {
-  grid-template-columns: 72px 1100px 1fr;
+  grid-template-columns: 72px 1fr 72px;
   grid-template-rows: 56px auto minmax(0, 1fr) 48px;
 }
 
