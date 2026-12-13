@@ -92,6 +92,9 @@ npx lintje-slides pdf decks/brieven.html --dark     # out/brieven-dark.pdf
 npx lintje-slides bundle decks/brieven.html         # out/brieven.html, één los bestand
 ```
 
+Een deck mag je ook bij zijn naam noemen, zonder map en zonder `.html`: `npx lintje-slides check
+brieven`. `PORT=5200 npx lintje-slides serve` start de server op een andere poort.
+
 Dubbelklik een deck niet: via `file://` laadt de browser de scripts niet. Wil je een deck
 mailen of op een USB-stick zetten, maak dan een bundel: `out/<deck>.html` heeft de opmaak, de
 scripts, Lintje, RijksSans, de iconen en de foto's in zich, opent met een dubbelklik zonder
