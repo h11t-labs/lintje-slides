@@ -220,7 +220,10 @@ gevuld, `begrijpelijke-brieven.html` een `grouped-bar`.
 | `scatter` | of twee maten samenhangen, met een punt per eenheid en zijn naam; tot acht punten | `"axisTitle"`, `"xTitle"`, `"series": [{ "label", "color", "points": [{ "label", "x", "y" }] }]`, `"dataLabels"` met de naam van elk punt, `"threshold"`, `"thresholdLabel"` |
 
 Eén reeks mag, met een eigen kleur; grijs is alleen voor een vergelijking ernaast. `"axisTitle"`
-noemt de eenheid langs de as. Meer velden staan in Lintje, dat het pakket meebrengt:
+noemt de eenheid langs de as. Staven hebben hoogstens zes categorieën met korte namen: past een
+naam niet, dan laat Lintje namen onder de as weg, en de controle ziet dat niet. Neem bij lange
+namen `horizontal-bar`. Draai bij een grafiek de controle ook met `--dark --images` en bekijk de
+donkere png: daar is het grijs van de vergelijking lichter. Meer velden staan in Lintje, dat het pakket meebrengt:
 `node_modules/lintje/dist-elements/types/components/shared/charts/shared/types.d.ts`.
 
 Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij lezen.
