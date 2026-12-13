@@ -183,6 +183,15 @@ describe('lintje-slides', () => {
       assert.deepEqual(boxes, ['/MediaBox [0 0 960 540]', '/MediaBox [0 0 960 540]'])
     })
 
+    // Tagged, so a screen reader gets the structure; the title of the deck, not of slide 1 with (1/2).
+    it('is tagged, in the language of the deck, with the deck as its title and a bookmark per slide', async () => {
+      const text = await pdf('out/goed.pdf')
+      assert.deepEqual(
+        [/\/StructTreeRoot/.test(text), /\/Lang \(nl\)/.test(text), text.match(/\/Title \([^)]*\)/g).sort()],
+        [true, true, ['/Title (Proefdeck)', '/Title (Titel)', '/Title (Titel)']],
+      )
+    })
+
     it('keeps the dark one apart', async () => {
       const { code, stdout } = await cli('pdf', '--dark', 'goed')
       assert.deepEqual([code, lines(stdout)], [0, ['out/goed-dark.pdf']])

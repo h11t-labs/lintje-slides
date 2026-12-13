@@ -110,6 +110,10 @@ puntbestanden (`.git`, `.env`) en geen symlink die de map uit wijst. Een deck da
 30 seconden laadt, bijvoorbeeld door een foto op een host die niet antwoordt, is een fout; de
 opdracht noemt wat nog openstond en gaat door met het volgende deck.
 
+De pdf heeft een pagina per dia, de titel van het deck, een structuur met de taal van het deck en
+een bladwijzer per dia. Dat maakt hem leesbaar voor een screenreader, maar het is
+geen PDF/UA en niet met PAC of veraPDF gecontroleerd.
+
 De controle meldt een onbekende indeling of veld, een `data-controls` dat geen plek is, een ontbrekend veld, te veel woorden of punten,
 een foto zonder alt-tekst, opmaak in de inhoud, en tekst die niet in zijn vak past. Een deck met
 meldingen krijgt geen pdf en geen bundel, maar wel zijn beelden en zijn overzicht: die zijn om
