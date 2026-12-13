@@ -186,7 +186,7 @@ describe('lintje-slides', () => {
       assert.deepEqual([code, lines(stderr)], [1, ['weg.html: laadt niet als deck; /node_modules/@lintje/slides/src/weg.js is er niet']])
     })
 
-    it('says so when a page does not load as a deck', { timeout: 30000 }, async () => {
+    it('says so at once when a page does not load as a deck', { timeout: 10000 }, async () => {
       const page = await project({ 'los.html': '<!doctype html><title>Los</title><section class="slide"><h1>Titel</h1></section>' })
       const { code, stderr } = await run(page.dir, 'check')
       await page.remove()
