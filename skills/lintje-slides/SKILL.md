@@ -122,8 +122,9 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
 - **De titel draagt de boodschap; de velden bewijzen hem.** Een kaart, punt of stap is één
   gedachte. Laat de punten van een lijst op dezelfde manier beginnen, en houd elk punt op één of
   twee regels.
-- **Kies de indeling die vol raakt.** De grenzen in `layouts.md` zijn een maximum, het voorbeeld
-  laat de goede hoeveelheid zien: schrijf rond die lengte. Staat een vak in de png minder dan half
+- **Kies de indeling die vol raakt.** De grenzen in `layouts.md` zijn een maximum dat past, met
+  alle velden en de titel tegelijk op hun grens; het voorbeeld laat de goede hoeveelheid zien:
+  schrijf rond die lengte. Staat een vak in de png minder dan half
   vol, kies dan een indeling met minder vakken (een stelling, een kerncijfer, een paneel op een
   foto) of zeg meer.
 - **Wissel van ondergrond**: foto (`photo-…`), vlak (`plain-…`), band (`band-…`), blauw
@@ -159,8 +160,9 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
 
 ## Regels voor de inhoud
 
-- **Elke dia heeft één `<h1>`**, hoogstens 16 woorden. Al het andere staat in een element met
-  `data-field`, met een veldnaam van de indeling.
+- **Elke dia heeft één `<h1>`**, hoogstens 16 woorden; `layouts.md` noemt de indelingen met een
+  kleinere grens, zoals de tussenpagina's, de afsluitingen en de half-indelingen. Al het andere
+  staat in een element met `data-field`, met een veldnaam van de indeling.
 - **Een veld dat niet verplicht is, mag weg**: de indeling sluit dan aan. Zonder `result` nemen
   de stappen van `plain-steps` de hele breedte, zonder `portrait` staat de naam onder het citaat.
 - **De opmaak komt uit de indeling.** Schrijf geen `style` en geen `class` in de inhoud of op de

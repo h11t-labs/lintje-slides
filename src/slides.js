@@ -477,10 +477,10 @@ function checkSlide(slide) {
   const byTitle = new Set()
   const suspects = [...states].filter(([owner, state]) => owner !== title && troubled(state)).map(([owner]) => owner)
   if (title && suspects.length && words(title) > 1) {
-    const html = title.innerHTML
+    const kept = [...title.childNodes]
     title.textContent = 'Titel'
     const short = measure()
-    title.innerHTML = html
+    title.replaceChildren(...kept)
     for (const owner of suspects) if (!troubled(short.get(owner))) byTitle.add(owner)
   }
   // A big figure in a row that gives way to the text below: what counts is whether it touches that text.
