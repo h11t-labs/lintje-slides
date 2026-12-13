@@ -12,15 +12,16 @@ import { LAYOUTS } from './layouts.js'
 setIconSource({ base: new URL('/node_modules/lintje/dist-icons/', location.href).href })
 
 // What each kind of chart cannot draw without, from Lintje's ChartSpec. A path that ends in `[]`
-// is a list, `[]#` a list of numbers or null, a name a number and `name?` a number or null;
+// is a list, `[]#` a list of numbers or null, `[]+` a list of numbers, a name a number and `name?` a
+// number or null;
 // `series[].values[]` is a list in every item of `series`.
 const CHART_SHAPES = {
   line: ['labels[]', 'series[].values[]#'],
   bar: ['labels[]', 'values[]#'],
   'horizontal-bar': ['rows[].value'],
   'target-progress': ['rows[].value'],
-  'grouped-bar': ['labels[]', 'series[].values[]#'],
-  'stacked-bar': ['labels[]', 'series[].values[]#'],
+  'grouped-bar': ['labels[]', 'series[].values[]+'],
+  'stacked-bar': ['labels[]', 'series[].values[]+'],
   'stacked-area': ['labels[]', 'series[].values[]#'],
   pie: ['segments[].value'],
   'dual-axis': ['labels[]', 'left.values[]#', 'right.values[]#'],
@@ -50,6 +51,7 @@ function misshapen(value, [step, ...rest], at) {
   if (step === '[]') {
     if (!Array.isArray(value)) return [{ at, kind: 'list' }]
     if (rest[0] === '#') return value.every((item) => item === null || typeof item === 'number') ? [] : [{ at, kind: 'numbers' }]
+    if (rest[0] === '+') return value.every((item) => typeof item === 'number') ? [] : [{ at, kind: 'figures' }]
     return rest.length ? value.flatMap((item, index) => misshapen(item, rest, `${at}[${index}]`)) : []
   }
   const name = step.replace(/\?$/, '')
@@ -95,14 +97,14 @@ function chartProblems(json) {
   if (typeof chart !== 'object' || chart === null) return fatal('de JSON heeft geen "chart"')
   if (!Object.hasOwn(CHART_SHAPES, chart.kind)) return fatal(chart.kind ? `onbekende grafieksoort "${chart.kind}"` : 'de grafiek heeft geen "kind"')
   if (OFF_SLIDE[chart.kind]) return fatal(`"${chart.kind}" past niet op een dia; ${OFF_SLIDE[chart.kind]}`)
-  const wrong = CHART_SHAPES[chart.kind].flatMap((path) => misshapen(chart, path.match(/[^.[\]#]+|\[\]|#/g), ''))
+  const wrong = CHART_SHAPES[chart.kind].flatMap((path) => misshapen(chart, path.match(/[^.[\]#+]+|\[\]|[#+]/g), ''))
   // A list of points without a number names a few and counts the rest.
   const places = (list) => (list.length > 3 ? [...list.slice(0, 3), `nog ${list.length - 3}`] : list)
   const part = (kind, one, more) => {
     const names = wrong.filter((place) => place.kind === kind).map((place) => `"${place.at}"`)
     return names.length ? `${names.length > 1 ? more : one} in ${and(places(names))}` : ''
   }
-  const parts = [part('list', 'een lijst', 'lijsten'), part('number', 'een getal', 'getallen'), part('numbers', 'alleen getallen of null', 'alleen getallen of null')].filter(Boolean)
+  const parts = [part('list', 'een lijst', 'lijsten'), part('number', 'een getal', 'getallen'), part('numbers', 'alleen getallen of null', 'alleen getallen of null'), part('figures', 'alleen getallen', 'alleen getallen')].filter(Boolean)
   if (parts.length) return fatal(`${chart.kind} heeft ${parts.join(' en ')}`)
   const messages = []
   if (typeof data.description !== 'string' || !data.description.trim()) messages.push('de grafiek heeft geen "description": zeg de cijfers in woorden')
@@ -262,8 +264,9 @@ function checkField(name, field, element, report) {
   } else if (field.kind === 'photos') {
     const images = [...element.querySelectorAll('img')]
     // The layout lays out figures: a bare photo stands outside its grid.
-    if (images.some((img) => img.parentElement.tagName !== 'FIGURE' || img.parentElement.parentElement !== element)) {
-      report(`${where}: elke foto staat in een eigen <figure>`)
+    const bare = images.filter((img) => img.parentElement.tagName !== 'FIGURE' || img.parentElement.parentElement !== element).length
+    if (bare) {
+      report(`${where}: elke foto staat in een eigen <figure>, nu ${bare === images.length ? 'geen' : `${bare} niet`}`)
       return false
     }
     if (images.length !== field.count) report(`${where} heeft ${field.count} foto's, nu ${images.length}`)
@@ -304,18 +307,20 @@ function checkField(name, field, element, report) {
 // Two names one or two letters apart, or one inside the other: a typo of a field.
 function similar(a, b) {
   if (Math.min(a.length, b.length) > 2 && (a.includes(b) || b.includes(a))) return true
+  // Two letters apart only in a long name: "text" and "left" are two names, not a typo.
+  const allowed = Math.min(a.length, b.length) > 5 ? 2 : 1
   let row = Array.from({ length: b.length + 1 }, (_, index) => index)
   for (let i = 1; i <= a.length; i++) {
     const next = [i]
     for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
     row = next
   }
-  return row[b.length] <= 2
+  return row[b.length] <= allowed
 }
 
 function checkImage(img, where, report) {
   if (!img.getAttribute('alt')?.trim()) report(`${where}: de foto heeft een alt-tekst, nu geen`)
-  if (img.hasAttribute('data-focus') && !focusOf(img)) report(`${where}: data-focus="${img.dataset.focus}" is één of twee getallen van 0 tot 100, zoals "60 30"`)
+  if (img.hasAttribute('data-focus') && !focusOf(img)) report(`${where}: data-focus="${img.dataset.focus}" is geen plek; schrijf één of twee getallen van 0 tot 100, zoals "60 30"`)
   if (img.complete && img.naturalWidth === 0) report(`${where}: de foto ${img.getAttribute('src')} laadt niet`)
 }
 
@@ -442,7 +447,7 @@ function checkSlide(slide) {
   const measure = () => {
     const states = new Map()
     const state = (owner) => {
-      if (!states.has(owner)) states.set(owner, { tight: false, tightPoints: [], off: false, offPoints: [], lines: false, captions: [] })
+      if (!states.has(owner)) states.set(owner, { tight: false, tightPoints: [], off: false, offPoints: [], lines: 0, captions: [] })
       return states.get(owner)
     }
     for (const element of slide.querySelectorAll(':scope > h1, :scope > [data-field], [data-field] li, [data-field] figure, [data-field] figcaption')) {
@@ -467,7 +472,7 @@ function checkSlide(slide) {
         if (element === owner) here.off = true
         else here.offPoints.push(element)
       }
-      if (element === owner && specOf(owner)?.kind === 'label' && lineCount(element) > 1) here.lines = true
+      if (element === owner && specOf(owner)?.kind === 'label' && lineCount(element) > 1) here.lines = lineCount(element)
     }
     return states
   }
@@ -504,7 +509,7 @@ function checkSlide(slide) {
     else if (ink.top < frame.top - 1 || ink.right > frame.right - 24 * scale + 1) report(`veld "${field}" past niet: maak het korter`, element)
   }
   // What to do about a field that does not fit, by what it holds.
-  const ADVICE = { photos: 'maak de bijschriften korter', table: 'minder rijen of kortere cellen' }
+  const ADVICE = { table: 'minder rijen of kortere cellen' }
   const pushed = []
   let long = null
   for (const [owner, state] of states) {
@@ -523,7 +528,7 @@ function checkSlide(slide) {
     } else if (state.tightPoints.length) {
       report(`${points(state.tightPoints, 'past', 'passen')} niet: ${advice}`, ...state.tightPoints)
     } else if (state.lines) {
-      report(`${label} is één regel${count && ` (${count})`}: maak het korter`, owner)
+      report(`${label} staat op één regel, nu op ${state.lines}${count && ` (${count})`}: maak het korter`, owner)
     } else if (state.captions.length) {
       const many = state.captions.length > 1
       report(`${many ? `${state.captions.length} bijschriften` : 'een bijschrift'} in "${owner.dataset.field}" ${many ? 'zijn' : 'is'} langer dan één regel: maak ${many ? 'ze' : 'het'} korter`, ...state.captions)

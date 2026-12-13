@@ -25,9 +25,13 @@ export async function eachDeck(decks, { dark }, visit) {
     for (const deck of decks) {
       // Reduced motion: slides and charts stand at once, as the check and the PDF want them.
       const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })
+      // The same error at every render is one message.
+      const errors = new Set()
       let broken = false
       page.on('pageerror', (error) => {
         failed = broken = true
+        if (errors.has(error.message)) return
+        errors.add(error.message)
         console.error(`${deck}: fout in de pagina (${error.message})`)
       })
       // What is still loading when the page times out: a photo on a host that does not answer.

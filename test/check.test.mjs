@@ -58,6 +58,7 @@ const CASES = [
   ['a field of another layout', slide('band-list', `${list()}<p data-field="source">Bron</p>`), ['"source" is geen veld van band-list; wel: intro, points']],
   // One mistake, one finding: a typo in a field's name, or a wrapper around the fields.
   ['a typo in the name of a field', slide('band-list', `<p data-field="intro">Een zin.</p><ul data-field="point"><li>Een</li><li>Twee</li><li>Drie</li></ul>`), ['"point" is geen veld van band-list; bedoel je "points"?']],
+  ['a field of another layout, two letters from one that is missing', slide('plain-two-columns', '<div data-field="left"><p>Een zin.</p></div><div data-field="text"><p>Een zin.</p></div>'), ['"text" is geen veld van plain-two-columns; wel: left, right', 'veld "right" ontbreekt']],
   ['fields in a wrapper', slide('band-list', `<div>${list()}</div>`), ['veld "intro" en veld "points" staan niet direct in de dia: haal de <div> eromheen weg']],
   ['content outside a field', slide('band-list', `${list()}<p>Los</p>`), ['<p> zonder data-field: alles op een dia staat in een veld']],
   ['text outside an element', slide('band-list', `${list()}Losse tekst`), ['tekst zonder data-field: alles op een dia staat in een veld']],
@@ -70,17 +71,18 @@ const CASES = [
   // A focus is the one styling of a photo, and the deck writes it itself.
   ['a photo with a focus and a style', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="30 40" style="filter: grayscale(1)"`))), ['<img style>: de opmaak komt uit de indeling']],
   ['a photo with a focus of one figure', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="30"`))), []],
-  ['a photo with a focus that is no figure', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="links boven"`))), ['veld "photo": data-focus="links boven" is één of twee getallen van 0 tot 100, zoals "60 30"']],
-  ['a photo with a focus past 100', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="50 120"`))), ['veld "photo": data-focus="50 120" is één of twee getallen van 0 tot 100, zoals "60 30"']],
+  ['a photo with a focus that is no figure', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="links boven"`))), ['veld "photo": data-focus="links boven" is geen plek; schrijf één of twee getallen van 0 tot 100, zoals "60 30"']],
+  ['a photo with a focus past 100', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="50 120"`))), ['veld "photo": data-focus="50 120" is geen plek; schrijf één of twee getallen van 0 tot 100, zoals "60 30"']],
   ['a photo in a <div>', slide('photo-panel', panel(`<div data-field="photo"><img src="${PHOTO}" alt="Een foto" /></div>`)), ['veld "photo" is een <img>, nu een <div>']],
   ['a photo without alt', slide('photo-panel', panel(img(`src="${PHOTO}"`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
   ['a photo with an empty alt', slide('photo-panel', panel(img(`src="${PHOTO}" alt=" "`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
   ['a photo that does not load', slide('photo-panel', panel(img('src="/bestaat-niet.jpg" alt="Een foto"'))), ['veld "photo": de foto /bestaat-niet.jpg laadt niet']],
   ['the photos of a wall', slide('photo-wall', wall(4)), []],
-  ['photos of a wall without their figures', slide('photo-wall', `<div data-field="photos">${`<img src="${PHOTO}" alt="Een foto" />`.repeat(4)}</div>`), ['veld "photos": elke foto staat in een eigen <figure>']],
+  ['a photo of a wall without its figure', slide('photo-wall', `<div data-field="photos">${`<figure><img src="${PHOTO}" alt="Een foto" /></figure>`.repeat(3)}<img src="${PHOTO}" alt="Een foto" /></div>`), ['veld "photos": elke foto staat in een eigen <figure>, nu 1 niet']],
+  ['photos of a wall without their figures', slide('photo-wall', `<div data-field="photos">${`<img src="${PHOTO}" alt="Een foto" />`.repeat(4)}</div>`), ['veld "photos": elke foto staat in een eigen <figure>, nu geen']],
   ['captions longer than a line', slide('photo-wall', `<div data-field="photos">${`<figure><img src="${PHOTO}" alt="Een foto" /><figcaption>${words(30)}</figcaption></figure>`.repeat(4)}</div>`), ['4 bijschriften in "photos" zijn langer dan één regel: maak ze korter']],
   // The title of a quote on a photo is hidden: the quote itself is what is too long.
-  ['a quote on a photo that is too long', slide('photo-quote', `<img data-field="photo" src="${PHOTO}" alt="Een foto" /><blockquote data-field="quote"><p>${words(40)}</p></blockquote><p data-field="source">Een naam</p>`), ['veld "quote" (40 woorden, hoogstens 30) en veld "source" vallen van de dia: maak de tekst korter']],
+  ['a quote on a photo that is too long', slide('photo-quote', `<img data-field="photo" src="${PHOTO}" alt="Een foto" /><blockquote data-field="quote"><p>${words(50)}</p></blockquote><p data-field="source">Een naam</p>`), ['veld "quote" (50 woorden, hoogstens 40) en veld "source" vallen van de dia: maak de tekst korter']],
   ['a photo too few', slide('photo-wall', wall(3)), [`veld "photos" heeft 4 foto's, nu 3`]],
   ['a title slide without a photo', slide('blue-title', '<h1>Een titel</h1><p data-field="subtitle">Een ondertitel</p>'), []],
   // The number of a divider gives way to the text below; what counts is whether it touches it.
@@ -88,6 +90,7 @@ const CASES = [
   ['a divider on blue with a full title and text', slide('blue-divider', `<span data-field="number">1</span><p data-field="label">Een label</p><h1>${words(8)}</h1><p data-field="text">${words(24)}</p>`), []],
   ['a divider whose title pushes into the number', slide('plain-divider', `<span data-field="number">1</span><p data-field="label">Een label</p><h1>${long(6)}</h1><p data-field="text">${long(10)}</p>`), ['veld "number" raakt veld "label" en de titel: maak de titel of de tekst korter']],
   ['a divider whose title past its words pushes into the number', slide('plain-divider', `<span data-field="number">1</span><p data-field="label">Een label</p><h1>${words(16)}</h1><p data-field="text">${words(24)}</p>`), ['de titel heeft hoogstens 8 woorden, nu 16: veld "number" raakt veld "label": maak de titel korter']],
+  ['a number of a divider too wide for the slide', slide('plain-divider', '<span data-field="number">1234567</span><h1>Een hoofdstuk</h1>'), ['veld "number" past niet: maak het korter']],
   ['a chapter on blue, without a photo', slide('blue-divider', '<span data-field="number">1</span><h1>Een hoofdstuk</h1>'), []],
   ['a closing without a photo', slide('blue-closing', '<h1>Bedankt</h1><p data-field="text">Een zin.</p><div data-field="contact"><p>Een naam</p></div>'), []],
 
@@ -95,7 +98,7 @@ const CASES = [
   ['a chart of its shape', slide('band-chart', chart({ kind: 'dumbbell', fromLabel: '2025', toLabel: '2026', rows: [{ label: 'Noord', from: 210, to: 130 }] })), []],
   // A chart stands where the grid puts it: a title above it does not push it.
   ['a chart too high for the slide', slide('band-chart', chart({ kind: 'heatmap', columnLabels: ['A', 'B', 'C', 'D', 'E'], rowLabels: ['1', '2', '3', '4', '5', '6', '7', '8'], values: Array.from({ length: 8 }, () => [1, 2, 3, 4, 5]) })), ['veld "chart" is te hoog voor de dia: minder rijen of een andere soort']],
-  ['a source on two lines', slide('band-chart', `${chart({ kind: 'bar', labels: ['A'], values: [1], color: 'sky-blue' })}<p data-field="source">${long(8)}</p>`), ['veld "source" is één regel: maak het korter']],
+  ['a source on two lines', slide('band-chart', `${chart({ kind: 'bar', labels: ['A'], values: [1], color: 'sky-blue' })}<p data-field="source">${long(8)}</p>`), ['veld "source" staat op één regel, nu op 2: maak het korter']],
   ['a chart whose JSON does not parse', slide('band-chart', chart('{ "chart": { "kind": "bar", }')), ['veld "chart": de JSON is ongeldig']],
   ['a chart without its chart', slide('band-chart', chart('{ "description": "Een grafiek" }')), ['veld "chart": de JSON heeft geen "chart"']],
   ['a chart without a kind', slide('band-chart', chart({ labels: ['A'], values: [1] })), ['veld "chart": de grafiek heeft geen "kind"']],
@@ -107,6 +110,8 @@ const CASES = [
   ['a chart without a list and with text for numbers', slide('band-chart', chart({ kind: 'bar', values: ['84'] })), ['veld "chart": bar heeft een lijst in "labels" en alleen getallen of null in "values"']],
   ['a chart without two numbers', slide('band-chart', chart({ kind: 'target-progress', rows: [{ label: 'Noord' }, { label: 'Oost', value: '84' }] })), ['veld "chart": target-progress heeft getallen in "rows[0].value" en "rows[1].value"']],
   ...Object.entries(WRONG_CHARTS).map(([kind, [spec, message]]) => [`a ${kind} chart of the wrong shape`, slide('band-chart', chart({ kind, ...spec })), [`veld "chart": ${message}`]]),
+  // Lintje draws no bar for null in a series of bars: it throws.
+  ['bars with null for a figure', slide('band-chart', chart({ kind: 'grouped-bar', labels: ['A', 'B'], series: [{ label: 'Een', values: [1, null], color: 'sky-blue' }] })), ['veld "chart": grouped-bar heeft alleen getallen in "series[0].values"']],
   ['a chart with null for a missing figure', slide('band-chart', chart({ kind: 'line', labels: ['A', 'B'], series: [{ label: 'Een', values: [1, null], color: 'sky-blue' }] })), []],
   ['a chart without a description', slide('band-chart', chart('{ "chart": { "kind": "bar", "labels": ["A"], "values": [1] } }')), ['veld "chart": de grafiek heeft geen "description": zeg de cijfers in woorden']],
   ['a chart with a colour code', slide('band-chart', chart({ kind: 'pie', segments: [{ label: 'A', value: 1, color: 'sky-blue' }, { label: 'B', value: 2, color: '#ff0000' }] })), ['veld "chart": de kleur "#ff0000" in "segments[1].color" is geen naam van Lintje; neem er een zoals "sky-blue"']],
@@ -120,6 +125,7 @@ const CASES = [
   ['a table past its rows', slide('band-table', table(7)), ['veld "table": hoogstens 6 rijen, nu 7']],
   // Too many rows is the one finding, also when they run off the slide.
   ['a table far past its rows', slide('band-table', table(14)), ['veld "table": hoogstens 6 rijen, nu 14']],
+  ['a table whose cells are too long', slide('band-table', `<div data-field="table"><table><caption>Een tabel</caption><tbody>${`<tr><th scope="row">${long(3)}</th><td>${long(6)}</td></tr>`.repeat(6)}</tbody></table></div>`), ['veld "table" past niet: minder rijen of kortere cellen']],
   ['a table without rows', slide('band-table', '<div data-field="table"><table><caption>Een tabel</caption><thead><tr><th scope="col">Kop</th></tr></thead></table></div>'), ['veld "table": de tabel heeft geen rijen']],
   ['a table with a head cell without scope', slide('band-table', '<div data-field="table"><table><caption>Een tabel</caption><thead><tr><th>Kop</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table></div>'), ['veld "table": een <th> zonder scope; zet scope="col" of scope="row"']],
 

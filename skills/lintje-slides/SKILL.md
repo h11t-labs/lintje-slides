@@ -202,7 +202,8 @@ De grafiek staat in het veld `chart` van `band-chart`, als JSON in een `<script>
 ```
 
 De vorm van `chart` hangt af van de soort; de controle meldt een verkeerde vorm bij zijn dia, ook
-een getal dat ontbreekt of tekst waar een getal hoort. Een ontbrekend getal is `null`, nooit 0.
+een getal dat ontbreekt of tekst waar een getal hoort. Een ontbrekend getal is `null`, nooit 0;
+alleen `grouped-bar` en `stacked-bar` hebben bij elke categorie een getal.
 `node_modules/@lintje/slides/examples/sneller-beslissen.html` toont de zes soorten onder `pie`
 gevuld, `begrijpelijke-brieven.html` een `grouped-bar`.
 
@@ -244,7 +245,9 @@ controle meldt ze.
 |---|---|
 | `veld "…" past niet: maak de tekst korter` | Schrap woorden, of kies een indeling met meer ruimte. Een kleinere letter bestaat niet. Met `(67 woorden, hoogstens 60)` erachter weet je hoeveel eraf moet. |
 | `veld "…" past niet: maak de titel of de tekst korter` | De titel neemt de ruimte van het veld: met een korte titel past het wel. Kort de titel in, of het veld. |
-| `veld "…" is één regel: maak het korter` | Een label, zoals een bron, staat op één regel: schrap woorden tot het past. |
+| `veld "…" staat op één regel, nu op 2: maak het korter` | Een label, zoals een bron, staat op één regel: schrap woorden tot het past. |
+| `veld "table" past niet: minder rijen of kortere cellen` | De tabel is hoger of breder dan zijn vak: neem minder rijen, of kortere woorden in de cellen. |
+| `veld "number" past niet: maak het korter` | Het nummer van een tussenpagina is een nummer: `1`, `2`, niet een woord. |
 | `bijschriften in "…" zijn langer dan één regel` | Een bijschrift is een kort label onder de foto: een plek of een naam. |
 | `veld "chart" is te hoog voor de dia: minder rijen of een andere soort` | De grafiek zelf is te groot voor zijn vak, wat de titel ook zegt: neem minder rijen of punten, of een soort die minder ruimte vraagt. |
 | `veld "number" raakt …: maak de titel of de tekst korter` | Het grote nummer van de tussenpagina krijgt de ruimte die de titel en de tekst eronder overlaten: kort een van beide in. |
@@ -263,11 +266,11 @@ controle meldt ze.
 | `"…" is geen veld van …` | De melding noemt de velden die wel bestaan, of met `bedoel je "…"?` het veld dat je waarschijnlijk bedoelt. |
 | `veld "…" staat niet direct in de dia` | Haal het element eromheen weg: elk veld staat direct in de `<section>`. |
 | `<…> hoort niet in tekst` | Gebruik alleen de elementen van een tekstveld; kaarten en punten zijn een `<li>` in een `<ul>` of `<ol>`, geen `<div>`. |
-| `elke foto staat in een eigen <figure>` | Zet elke `<img>` van het veld in een `<figure>`, met een `<figcaption>` als het bijschrift erbij hoort. |
+| `elke foto staat in een eigen <figure>, nu …` | Zet elke `<img>` van het veld in een `<figure>`, met een `<figcaption>` als het bijschrift erbij hoort. |
 | `heeft 3 punten, nu 4` | Neem het aantal punten dat de indeling heeft, of kies een andere. Of de punten passen, meet de controle pas als het aantal klopt. |
 | `<… style>` of `<… class>` | Haal de opmaak weg, ook van de `<section>` zelf (die heeft alleen `class="slide"`); wat de dia anders moet laten zien, is een andere indeling. |
 | `tekst zonder data-field` | Zet de losse tekst in een veld van de indeling, of haal hem weg. |
-| `data-focus="…" is één of twee getallen van 0 tot 100` | Schrijf de plek in procenten, eerst van links en dan van boven: `data-focus="60 30"`. |
+| `data-focus="…" is geen plek` | Schrijf de plek in procenten, eerst van links en dan van boven: `data-focus="60 30"`. |
 | `de foto heeft een alt-tekst, nu geen` | Beschrijf wat er op de foto staat. |
 | `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet het grijze vlak op zijn plek. |
 | `data-controls="…" bestaat niet` | Neem `bottom`, `top`, `left` of `right`, of haal het attribuut weg. |
@@ -276,7 +279,7 @@ controle meldt ze.
 | `het deck heeft geen taal` | Zet `lang="nl"` op `<html>`, zoals in het sjabloon. |
 | `veld "chart": de JSON is ongeldig` | Zoek de fout in de JSON: vaak een komma te veel of te weinig, of een aanhalingsteken dat ontbreekt. |
 | `veld "chart": onbekende grafieksoort "…"` | Zet in `"kind"` een soort uit [Grafieken](#grafieken); zo ook bij `de grafiek heeft geen "kind"` en `de JSON heeft geen "chart"`. |
-| `veld "chart": bar heeft een lijst in "…"`, `een getal in "…"` of `alleen getallen of null in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). Een getal staat zonder aanhalingstekens; een ontbrekend getal is `null`. |
+| `veld "chart": bar heeft een lijst in "…"`, `een getal in "…"`, `alleen getallen in "…"` of `alleen getallen of null in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). Een getal staat zonder aanhalingstekens; een ontbrekend getal is `null`. |
 | `veld "chart": "radar" past niet op een dia; neem …` | Neem de soort die de melding noemt; [Grafieken](#grafieken) zegt waarom. |
 | `veld "chart": de grafiek heeft geen "description"` | Schrijf in `"description"` wat de grafiek laat zien, met de cijfers in woorden: dat leest een screenreader. |
 | `veld "chart": de kleur "…" in "…" is geen naam van Lintje` | Neem een kleur bij naam (`"sky-blue"`, `"dark-yellow"`, …), of `"var(--color-chart-secondary)"` voor het grijs van een vergelijking. |
