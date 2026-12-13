@@ -43,9 +43,26 @@
   --slide-text-body: 400 18pt/1.35 var(--font-ui);
   --slide-text-card-body: 400 17pt/1.4 var(--font-ui);
   --slide-text-note: 400 16pt/1.35 var(--font-ui);
+  --slide-text-kicker: 700 16pt/1.3 var(--font-ui);
   --slide-text-small: 400 14pt/1.4 var(--font-ui);
   --slide-text-label: 700 14pt/1.3 var(--font-ui);
   --slide-text-foot: 400 12pt/1.3 var(--font-ui);
+}
+
+/* In dark the blue is as dark as the card under a numbered block: the block takes the accent's
+   line, which keeps 3:1 on the card and the white number on it 4.5:1. */
+[data-mode='dark'] {
+  --slide-number: var(--color-accent-line);
+}
+
+/* On blue the marks turn round: a white kussentje, a white block with a blue number. */
+.slide[data-layout^='blue-'],
+.slide:is([data-layout='photo-title'], [data-layout='photo-closing-block'], [data-layout='photo-quote'], [data-layout='photo-divider']) > :not(img),
+.slide[data-layout='plain-key-card'] > [data-field='key'],
+.slide[data-layout='plain-two-columns'] > [data-field='right'] {
+  --slide-mark: var(--slide-on-blue);
+  --slide-number: var(--slide-on-blue);
+  --slide-on-number: var(--slide-blue);
 }
 
 html,
@@ -73,6 +90,9 @@ body {
   isolation: isolate;
   background: var(--slide-page);
   transform: translate(-50%, -50%) scale(var(--slide-scale, 1));
+  /* A long compound breaks in the language of the deck rather than running out of its box. */
+  hyphens: auto;
+  hyphenate-limit-chars: 12 5 5;
 }
 
 .slide.is-current {
@@ -108,6 +128,12 @@ body {
 .slide > h1 {
   color: var(--slide-head);
   font: var(--slide-text-title);
+  text-wrap: balance;
+}
+
+/* A quote reads in even lines too. */
+.slide [data-field='quote'] {
+  text-wrap: balance;
 }
 
 /* A photo fills its box; `data-focus="x y"` (percentages) says which part stays in view. */
@@ -134,7 +160,7 @@ body {
 .slide [data-field='photos'] {
   z-index: 1;
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .slide [data-field='photos'] > figure {
@@ -147,7 +173,7 @@ body {
   position: absolute;
   bottom: 16px;
   left: 24px;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   color: var(--slide-ink);
   background: var(--slide-card);
   border-radius: var(--slide-small);
@@ -158,16 +184,19 @@ body {
    first line, and a number a block one line high. The two blue layouts set their points out as
    columns and rows of their own. */
 .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']) {
+  &:is(ul, ol),
   & > :is(ul, ol) {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-4);
   }
 
+  &:is(ul),
   & ul {
     padding-left: 1.5em;
   }
 
+  &:is(ol),
   & ol {
     padding-left: calc(0.5em + 1lh + var(--space-3));
   }
@@ -182,6 +211,7 @@ body {
     box-sizing: border-box;
   }
 
+  &:is(ul) > li::before,
   & ul > li::before {
     content: '';
     right: calc(100% + 0.5em);
@@ -192,6 +222,7 @@ body {
     border-radius: var(--slide-small);
   }
 
+  &:is(ol) > li::before,
   & ol > li::before {
     content: counter(list-item);
     right: calc(100% + var(--space-3));
@@ -225,11 +256,12 @@ body {
 }
 
 /* A numbered square: the badge of a card, a step, a pillar or an agenda item. */
-.slide :is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol) {
+.slide :is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol),
+.slide :is(ul, ol):is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) {
   counter-reset: slide-number;
 }
 
-.slide :is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol) > li::before {
+.slide :is(:is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol), :is(ul, ol):is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars'])) > li::before {
   counter-increment: slide-number;
   content: counter(slide-number);
   display: flex;
@@ -239,25 +271,27 @@ body {
   width: 48px;
   height: 48px;
   margin: 0;
-  color: var(--slide-on-blue);
-  background: var(--slide-blue);
+  color: var(--slide-on-number);
+  background: var(--slide-number);
   border-radius: var(--slide-small);
-  font: 700 20pt/1 var(--font-ui);
+  font: var(--slide-text-heading);
+  line-height: 1;
 }
 
 /* A card on the plane: a white block, square as Lintje frames a block. Only the small marks (a
    bullet, a number, a label) take the small corner of a control. */
-.slide :is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul {
+.slide :is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul,
+.slide ul:is([data-field='cards'], [data-field='figures'], [data-field='pillars']) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: var(--space-6);
   height: 100%;
 }
 
-.slide :is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul > li {
+.slide :is(:is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul, ul:is([data-field='cards'], [data-field='figures'], [data-field='pillars'])) > li {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   box-sizing: border-box;
   min-height: 0;
   padding: var(--space-8) var(--space-6);
@@ -282,16 +316,22 @@ body {
   justify-self: start;
   align-self: start;
   width: fit-content;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--slide-small);
   font: var(--slide-text-label);
+}
+
+/* A mark in running text is a numbered block's colours: blue, and white on a blue ground. */
+.slide mark {
+  color: var(--slide-on-number);
+  background: var(--slide-number);
 }
 
 /* The side note beside a list: a small heading and the point it makes. */
 .slide :is([data-field='aside'], [data-field='result']) {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .slide :is([data-field='aside'], [data-field='result']) h3 {
@@ -301,7 +341,8 @@ body {
 
 .slide :is([data-field='aside'], [data-field='result']) p {
   color: var(--slide-head);
-  font: 700 24pt/1.28 var(--font-ui);
+  font: var(--slide-text-card);
+  line-height: 1.28;
 }
 
 /* The foot: the deck and its chapter left, date and number right. slides.js writes it. */
@@ -386,12 +427,12 @@ body {
 
 .slide:is([data-layout='photo-title'], [data-layout='photo-closing-block']) > :is([data-field='subtitle'], [data-field='text']) {
   grid-row: 5;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .slide:is([data-layout='photo-title'], [data-layout='photo-closing-block']) > :is([data-field='speaker'], [data-field='contact']) {
   grid-row: 6;
-  margin-top: 20px;
+  margin-top: var(--space-5);
   font: var(--slide-text-small);
 }
 
@@ -402,7 +443,7 @@ body {
 
 .slide[data-layout='photo-quote'] > [data-field='source'] {
   grid-row: 5;
-  margin-top: 20px;
+  margin-top: var(--space-5);
   font: var(--slide-text-label);
 }
 
@@ -443,12 +484,12 @@ body {
 
 .slide:is([data-layout='photo-panel'], [data-layout='photo-closing-panel']) > [data-field='text'] {
   grid-row: 5;
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 .slide[data-layout='photo-closing-panel'] > [data-field='contact'] {
   grid-row: 6;
-  margin-top: 20px;
+  margin-top: var(--space-5);
   font: var(--slide-text-small);
 }
 
@@ -456,12 +497,12 @@ body {
   grid-row: 4;
   padding: 0;
   color: var(--slide-sub);
-  font: 700 16pt/1.3 var(--font-ui);
+  font: var(--slide-text-kicker);
 }
 
 .slide[data-layout='photo-statement'] > h1 {
   grid-row: 5;
-  margin-top: 16px;
+  margin-top: var(--space-4);
   font: var(--slide-text-cover);
 }
 
@@ -498,7 +539,8 @@ body {
   color: var(--slide-blue);
   background: var(--slide-on-blue);
   border-radius: var(--slide-small);
-  font: 700 26pt/1 var(--font-ui);
+  font: var(--slide-text-lead);
+  line-height: 1;
 }
 
 .slide[data-layout='photo-divider'] > [data-field='label'] {
@@ -506,19 +548,20 @@ body {
   align-self: center;
   margin-left: 72px;
   padding: 0;
-  font: 700 16pt/1.3 var(--font-ui);
+  font: var(--slide-text-kicker);
 }
 
 .slide[data-layout='photo-divider'] > h1 {
   grid-row: 4;
-  margin-top: 20px;
+  margin-top: var(--space-5);
   color: var(--slide-on-blue);
-  font: 700 36pt/1.08 var(--font-ui);
+  font: var(--slide-text-cover);
+  line-height: 1.08;
 }
 
 .slide[data-layout='photo-divider'] > [data-field='text'] {
   grid-row: 5;
-  margin-top: 20px;
+  margin-top: var(--space-5);
   font: var(--slide-text-intro);
 }
 
@@ -537,10 +580,12 @@ body {
   border-top-right-radius: var(--slide-corner);
 }
 
+/* The panel stays on the first photo, its padding inside the width. */
 .slide[data-layout='photo-wall'] > h1 {
   grid-area: 3 / 3;
+  box-sizing: border-box;
   max-width: 560px;
-  padding: 16px 24px;
+  padding: var(--space-4) var(--space-6);
   background: var(--slide-card);
   font: 700 28pt/1.15 var(--font-ui);
 }
@@ -571,7 +616,8 @@ body {
   align-self: end;
   justify-self: end;
   text-align: right;
-  font: 400 16pt/1.5 var(--font-ui);
+  font: var(--slide-text-note);
+  line-height: 1.5;
 }
 
 .slide[data-layout='blue-closing-photo-strip'] > [data-field='text'] {
@@ -614,13 +660,13 @@ body {
 
 .slide:is([data-layout='blue-title'], [data-layout='blue-closing']) > :is([data-field='subtitle'], [data-field='text']) {
   grid-row: 4;
-  margin-top: 16px;
+  margin-top: var(--space-4);
   font: var(--slide-text-intro);
 }
 
 .slide:is([data-layout='blue-title'], [data-layout='blue-closing']) > :is([data-field='speaker'], [data-field='contact']) {
   grid-row: 5;
-  margin-top: 24px;
+  margin-top: var(--space-6);
   font: var(--slide-text-small);
 }
 
@@ -663,7 +709,7 @@ body {
   height: 380px;
 }
 
-.slide[data-layout='plain-three-figures'] [data-field='figures'] > ul > li {
+.slide[data-layout='plain-three-figures'] :is([data-field='figures'] > ul, ul[data-field='figures']) > li {
   gap: 0;
   padding: var(--space-8) var(--space-8);
 }
@@ -675,8 +721,9 @@ body {
 }
 
 .slide[data-layout='plain-three-figures'] [data-field='figures'] h3 {
-  margin-top: 12px;
-  font: 700 20pt/1.3 var(--font-ui);
+  margin-top: var(--space-3);
+  font: var(--slide-text-heading);
+  line-height: 1.3;
 }
 
 .slide[data-layout='plain-three-figures'] [data-field='figures'] p {
@@ -697,20 +744,20 @@ body {
   grid-area: 3 / 2 / 5;
   align-self: start;
   box-sizing: border-box;
-  padding: 16px 32px;
+  padding: var(--space-4) var(--space-8);
   background: var(--slide-card);
 }
 
-.slide[data-layout='plain-agenda'] [data-field='topics'] > ol > li {
+.slide[data-layout='plain-agenda'] :is([data-field='topics'] > ol, ol[data-field='topics']) > li {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  column-gap: 24px;
+  column-gap: var(--space-6);
   align-items: center;
-  padding: 12px 0;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--slide-line);
 }
 
-.slide[data-layout='plain-agenda'] [data-field='topics'] > ol > li:last-child {
+.slide[data-layout='plain-agenda'] :is([data-field='topics'] > ol, ol[data-field='topics']) > li:last-child {
   border-bottom: 0;
 }
 
@@ -734,39 +781,47 @@ body {
 
 .slide[data-layout='plain-agenda'] > [data-field='aside'] {
   grid-area: 4 / 4;
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
-.slide[data-layout='plain-divider'] {
+/* A chapter's divider, on the plane or on blue: the same grid, with the chapter's number large. */
+.slide:is([data-layout='plain-divider'], [data-layout='blue-divider']) {
   grid-template-columns: 72px 1fr 72px;
   grid-template-rows: minmax(0, 1fr) auto auto auto 48px 48px;
 }
 
-.slide[data-layout='plain-divider'] > [data-field='number'] {
+.slide:is([data-layout='plain-divider'], [data-layout='blue-divider']) > [data-field='number'] {
   grid-area: 1 / 2;
-  z-index: 1;
   margin: 20px 0 0 -12px;
-  color: var(--slide-head);
   font: 700 300pt/1 var(--font-ui);
 }
 
-.slide[data-layout='plain-divider'] > [data-field='label'] {
+.slide:is([data-layout='plain-divider'], [data-layout='blue-divider']) > [data-field='label'] {
   grid-area: 2 / 2;
   padding: 0;
-  color: var(--slide-sub);
-  font: 700 16pt/1.3 var(--font-ui);
+  font: var(--slide-text-kicker);
 }
 
-.slide[data-layout='plain-divider'] > h1 {
+.slide:is([data-layout='plain-divider'], [data-layout='blue-divider']) > h1 {
   grid-area: 3 / 2;
   margin-top: var(--space-3);
-  font: 700 44pt/1.08 var(--font-ui);
+  font: var(--slide-text-display);
+  line-height: 1.08;
 }
 
-.slide[data-layout='plain-divider'] > [data-field='text'] {
+.slide:is([data-layout='plain-divider'], [data-layout='blue-divider']) > [data-field='text'] {
   grid-area: 4 / 2;
   margin-top: var(--space-3);
   font: var(--slide-text-intro);
+}
+
+.slide[data-layout='plain-divider'] > [data-field='number'] {
+  z-index: 1;
+  color: var(--slide-head);
+}
+
+.slide[data-layout='plain-divider'] > [data-field='label'] {
+  color: var(--slide-sub);
 }
 
 .slide[data-layout='plain-key-card'] {
@@ -779,7 +834,7 @@ body {
 
 .slide[data-layout='plain-key-card'] > [data-field='points'] {
   grid-area: 4 / 2;
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 .slide[data-layout='plain-key-card'] > [data-field='key'] {
@@ -798,7 +853,8 @@ body {
 }
 
 .slide[data-layout='plain-key-card'] [data-field='key'] p {
-  font: 700 26pt/1.25 var(--font-ui);
+  font: var(--slide-text-lead);
+  line-height: 1.25;
 }
 
 .slide[data-layout='plain-quote-portrait'] {
@@ -831,6 +887,11 @@ body {
   align-self: center;
 }
 
+/* Without a portrait the name stands under the quote. */
+.slide[data-layout='plain-quote-portrait']:not(:has(> [data-field='portrait'])) > [data-field='source'] {
+  grid-column: 2 / 5;
+}
+
 .slide[data-layout='plain-quote-portrait'] [data-field='source'] h3 {
   font: 700 18pt/1.2 var(--font-ui);
 }
@@ -838,7 +899,8 @@ body {
 .slide[data-layout='plain-quote-portrait'] [data-field='source'] p {
   margin-top: var(--space-1);
   color: var(--slide-sub);
-  font: 400 16pt/1.2 var(--font-ui);
+  font: var(--slide-text-note);
+  line-height: 1.2;
 }
 
 .slide[data-layout='plain-two-columns'] {
@@ -852,9 +914,8 @@ body {
 .slide[data-layout='plain-two-columns'] > :is([data-field='left'], [data-field='right']) {
   grid-row: 4;
   box-sizing: border-box;
-  height: 420px;
-  margin-top: -4px;
-  padding: 32px;
+  height: 416px;
+  padding: var(--space-8);
   background: var(--slide-card);
 }
 
@@ -864,9 +925,6 @@ body {
 
 .slide[data-layout='plain-two-columns'] > [data-field='right'] {
   grid-column: 4;
-  --slide-mark: var(--slide-on-blue);
-  --slide-number: var(--slide-on-blue);
-  --slide-on-number: var(--slide-blue);
   color: var(--slide-on-blue);
   background: var(--slide-blue);
 }
@@ -876,18 +934,16 @@ body {
 }
 
 .slide[data-layout='plain-two-columns'] :is([data-field='left'], [data-field='right']) p {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .slide[data-layout='plain-two-columns'] :is([data-field='left'], [data-field='right']) > :is(ul, ol) {
   gap: var(--space-2);
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .slide[data-layout='plain-two-columns'] [data-field='right'] mark {
-  margin-left: 8px;
-  color: var(--slide-blue);
-  background: var(--slide-on-blue);
+  margin-left: var(--space-2);
   vertical-align: 3px;
 }
 
@@ -904,21 +960,23 @@ body {
   grid-row: 3 / 5;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   box-sizing: border-box;
-  padding: 24px 32px 32px;
+  padding: var(--space-6) var(--space-8) var(--space-8);
   background: var(--slide-card);
 }
 
 .slide[data-layout='plain-before-after'] > [data-field='before'] {
   grid-column: 2;
   color: var(--slide-sub);
-  font: 400 14pt/1.45 var(--font-ui);
+  font: var(--slide-text-small);
+  line-height: 1.45;
 }
 
 .slide[data-layout='plain-before-after'] > [data-field='after'] {
   grid-column: 4;
-  font: 400 16pt/1.45 var(--font-ui);
+  font: var(--slide-text-note);
+  line-height: 1.45;
 }
 
 .slide[data-layout='plain-before-after'] [data-field='before'] > h3 {
@@ -964,15 +1022,20 @@ body {
 
 .slide[data-layout='plain-schedule'] [data-field='moments'] > ol {
   position: relative;
+}
+
+.slide[data-layout='plain-schedule'] :is([data-field='moments'] > ol, ol[data-field='moments']) {
   display: grid;
   grid-template-columns: 240px 240px 240px 184px;
   column-gap: 60px;
 }
 
 .slide[data-layout='plain-schedule'] [data-field='moments'] li {
+  /* Over the line, also when the list is the field and the line its own. */
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .slide[data-layout='plain-schedule'] [data-field='moments'] strong {
@@ -981,15 +1044,16 @@ body {
   justify-content: center;
   width: 72px;
   height: 48px;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   color: var(--slide-on-blue);
   background: var(--slide-blue);
   border-radius: var(--slide-small);
-  font: 700 16pt/1 var(--font-ui);
+  font: var(--slide-text-kicker);
+  line-height: 1;
 }
 
 .slide[data-layout='plain-schedule'] [data-field='moments'] h3 {
-  font: 700 22pt/1.2 var(--font-ui);
+  font: var(--slide-text-point);
 }
 
 .slide[data-layout='plain-schedule'] [data-field='moments'] p {
@@ -1004,7 +1068,7 @@ body {
   padding: var(--space-1) var(--space-3);
   color: var(--slide-head);
   background: var(--slide-card);
-  font: 700 16pt/1.3 var(--font-ui);
+  font: var(--slide-text-kicker);
 }
 
 .slide[data-layout='plain-three-pillars'] {
@@ -1014,7 +1078,8 @@ body {
 
 .slide[data-layout='plain-three-pillars'] > h1 {
   color: var(--slide-sub);
-  font: 700 16pt/1.15 var(--font-ui);
+  font: var(--slide-text-kicker);
+  line-height: 1.15;
 }
 
 /* The core, joined to its three pillars by a line and a bend drawn above the pillars. */
@@ -1028,7 +1093,7 @@ body {
   box-sizing: border-box;
   width: 600px;
   height: 120px;
-  padding: 0 32px;
+  padding: 0 var(--space-8);
   color: var(--slide-on-blue);
   background: var(--slide-blue);
   text-align: center;
@@ -1067,12 +1132,12 @@ body {
   background: var(--slide-mark);
 }
 
-.slide[data-layout='plain-three-pillars'] [data-field='pillars'] > ul {
+.slide[data-layout='plain-three-pillars'] :is([data-field='pillars'] > ul, ul[data-field='pillars']) {
   gap: var(--space-6);
 }
 
-.slide[data-layout='plain-three-pillars'] [data-field='pillars'] > ul > li {
-  gap: 12px;
+.slide[data-layout='plain-three-pillars'] :is([data-field='pillars'] > ul, ul[data-field='pillars']) > li {
+  gap: var(--space-3);
   padding: var(--space-6);
 }
 
@@ -1080,32 +1145,38 @@ body {
   font: var(--slide-text-point);
 }
 
-/* Steps: the plane only on the right, beside the steps on the page. */
+/* Steps: the plane only on the right, beside the steps on the page, and only for a result. */
 .slide[data-layout='plain-steps']::before {
   margin-left: 845px;
 }
 
-.slide[data-layout='plain-steps'] {
-  grid-template-columns: 72px 730px 83px 323px 1fr;
-  grid-template-rows: 56px minmax(120px, auto) minmax(0, 1fr) 48px;
+.slide[data-layout='plain-steps']:not(:has(> [data-field='result']))::before {
+  content: none;
 }
 
-.slide[data-layout='plain-steps'] > h1 {
-  padding-bottom: var(--space-5);
+/* The plane's common rows: a longer title pushes the steps down. */
+.slide[data-layout='plain-steps'] {
+  grid-template-columns: 72px 730px 83px 323px 1fr;
+  grid-template-rows: 56px minmax(128px, auto) 16px minmax(0, 1fr) 48px;
 }
 
 .slide[data-layout='plain-steps'] > [data-field='steps'] {
-  grid-area: 3 / 2;
+  grid-area: 4 / 2;
+  align-self: start;
 }
 
-.slide[data-layout='plain-steps'] [data-field='steps'] > ol {
+.slide[data-layout='plain-steps']:not(:has(> [data-field='result'])) > [data-field='steps'] {
+  grid-column: 2 / 5;
+}
+
+.slide[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps']) {
   position: relative;
   display: grid;
   grid-auto-rows: 94px;
-  row-gap: 24px;
+  row-gap: var(--space-6);
 }
 
-.slide[data-layout='plain-steps'] [data-field='steps'] > ol::before {
+.slide[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps'])::before {
   content: '';
   position: absolute;
   top: 24px;
@@ -1119,7 +1190,7 @@ body {
   position: relative;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  column-gap: 24px;
+  column-gap: var(--space-6);
   align-content: start;
   min-height: 0;
   overflow: hidden;
@@ -1143,8 +1214,8 @@ body {
 }
 
 .slide[data-layout='plain-steps'] > [data-field='result'] {
-  grid-area: 3 / 4;
-  margin-top: 40px;
+  grid-area: 4 / 4;
+  margin-top: var(--space-10);
 }
 
 /* --- Band ---------------------------------------------------------------------------------- */
@@ -1189,13 +1260,17 @@ body {
   align-self: center;
 }
 
-.slide[data-layout='band-list'] [data-field='points'] > ul {
+.slide[data-layout='band-list'] :is([data-field='points'] > ul, ul[data-field='points']) {
   gap: var(--space-6);
+}
+
+/* The source right under the chart, however high Lintje draws it. */
+.slide[data-layout='band-chart'] {
+  grid-template-rows: 24px 176px 32px auto auto minmax(0, 1fr) 48px;
 }
 
 .slide[data-layout='band-chart'] > [data-field='chart'] {
   grid-area: 4 / 2;
-  align-self: start;
 }
 
 /* Lintje draws a chart at a screen's size; on a slide it reads across a room. A zoomed box's
@@ -1203,12 +1278,13 @@ body {
 .slide [data-field='chart'] > lintje-chart {
   display: block;
   zoom: 1.1;
+  /* Lintje breaks the labels of a chart itself. */
+  hyphens: manual;
 }
 
 .slide[data-layout='band-chart'] > [data-field='source'] {
-  grid-area: 4 / 2;
-  align-self: end;
-  margin-bottom: 8px;
+  grid-area: 5 / 2;
+  margin-top: var(--space-4);
   color: var(--slide-sub);
   font: var(--slide-text-foot);
 }
@@ -1224,7 +1300,7 @@ body {
 }
 
 .slide [data-field='table'] caption {
-  padding-bottom: 12px;
+  padding-bottom: var(--space-3);
   color: var(--slide-sub);
   caption-side: top;
   text-align: left;
@@ -1235,7 +1311,8 @@ body {
   padding: var(--space-2) var(--space-3);
   border-bottom: 2px solid var(--slide-mark);
   text-align: left;
-  font: 700 16pt/1.35 var(--font-ui);
+  font: var(--slide-text-kicker);
+  line-height: 1.35;
 }
 
 .slide [data-field='table'] tbody :is(th, td) {
@@ -1273,36 +1350,6 @@ body {
   color: var(--slide-on-blue);
 }
 
-/* The chapter number of the plane's divider, white on the blue: a chapter opens on another ground. */
-.slide[data-layout='blue-divider'] {
-  grid-template-columns: 72px 1fr 72px;
-  grid-template-rows: minmax(0, 1fr) auto auto auto 48px 48px;
-}
-
-.slide[data-layout='blue-divider'] > [data-field='number'] {
-  grid-area: 1 / 2;
-  margin: 20px 0 0 -12px;
-  font: 700 300pt/1 var(--font-ui);
-}
-
-.slide[data-layout='blue-divider'] > [data-field='label'] {
-  grid-area: 2 / 2;
-  padding: 0;
-  font: 700 16pt/1.3 var(--font-ui);
-}
-
-.slide[data-layout='blue-divider'] > h1 {
-  grid-area: 3 / 2;
-  margin-top: var(--space-3);
-  font: 700 44pt/1.08 var(--font-ui);
-}
-
-.slide[data-layout='blue-divider'] > [data-field='text'] {
-  grid-area: 4 / 2;
-  margin-top: var(--space-3);
-  font: var(--slide-text-intro);
-}
-
 .slide[data-layout='blue-three-points'] {
   grid-template-columns: 72px 1fr 72px;
   grid-template-rows: 96px 305px minmax(0, 1fr) 48px;
@@ -1319,17 +1366,17 @@ body {
   grid-area: 3 / 2;
 }
 
-.slide[data-layout='blue-three-points'] [data-field='points'] > ul {
+.slide[data-layout='blue-three-points'] :is([data-field='points'] > ul, ul[data-field='points']) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-10);
 }
 
-.slide[data-layout='blue-three-points'] [data-field='points'] > ul > li {
+.slide[data-layout='blue-three-points'] :is([data-field='points'] > ul, ul[data-field='points']) > li {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-top: 20px;
+  padding-top: var(--space-5);
   border-top: 2px solid var(--slide-on-blue-line);
 }
 
@@ -1354,17 +1401,18 @@ body {
 
 .slide[data-layout='blue-statement'] > h1 {
   grid-area: 3 / 2;
-  margin-top: 40px;
+  margin-top: var(--space-10);
   font: 700 52pt/1.1 var(--font-ui);
 }
 
 .slide[data-layout='blue-statement'] > [data-field='question'] {
   grid-area: 5 / 2;
-  font: 400 20pt/1.35 var(--font-ui);
+  font: var(--slide-text-intro);
+  line-height: 1.35;
 }
 
 .slide[data-layout='blue-summary'] {
-  grid-template-columns: 72px 1100px 1fr;
+  grid-template-columns: 72px 1fr 72px;
   grid-template-rows: 56px auto minmax(0, 1fr) 48px;
 }
 
@@ -1375,10 +1423,10 @@ body {
 
 .slide[data-layout='blue-summary'] > [data-field='points'] {
   grid-area: 3 / 2;
-  margin-top: 40px;
+  margin-top: var(--space-10);
 }
 
-.slide[data-layout='blue-summary'] [data-field='points'] > ol {
+.slide[data-layout='blue-summary'] :is([data-field='points'] > ol, ol[data-field='points']) {
   counter-reset: slide-number;
 }
 
@@ -1388,8 +1436,8 @@ body {
   align-items: center;
   box-sizing: border-box;
   height: 148px;
-  padding-top: 20px;
-  padding-bottom: 20px;
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-5);
   border-top: 1px solid var(--slide-on-blue-line);
   font: var(--slide-text-lead);
   line-height: 1.25;
@@ -1449,12 +1497,12 @@ body {
 .slide[data-layout^='half-'] [data-field='text'] {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .slide[data-layout='half-two-photos'] > [data-field='photos'] {
   grid-template-rows: 1fr 1fr;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .slide[data-layout='half-two-photos'] [data-field='photos'] > figure:first-child {
@@ -1480,12 +1528,13 @@ body {
 }
 
 .slide[data-layout='half-key-figure'] [data-field='figure'] h3 {
-  margin-top: 16px;
-  font: 700 24pt/1.3 var(--font-ui);
+  margin-top: var(--space-4);
+  font: var(--slide-text-card);
+  line-height: 1.3;
 }
 
 .slide[data-layout='half-key-figure'] [data-field='figure'] p {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 /* --- Presenting ---------------------------------------------------------------------------- */
@@ -1644,11 +1693,11 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
   .slide > :nth-child(4) { --slide-delay: 610ms; }
   .slide > :nth-child(n + 5) { --slide-delay: 730ms; }
 
-  .slide [data-field] > :is(ul, ol) > li { --slide-item: 0ms; }
-  .slide [data-field] > :is(ul, ol) > li:nth-child(2) { --slide-item: 120ms; }
-  .slide [data-field] > :is(ul, ol) > li:nth-child(3) { --slide-item: 240ms; }
-  .slide [data-field] > :is(ul, ol) > li:nth-child(4) { --slide-item: 360ms; }
-  .slide [data-field] > :is(ul, ol) > li:nth-child(n + 5) { --slide-item: 480ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li { --slide-item: 0ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li:nth-child(2) { --slide-item: 120ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li:nth-child(3) { --slide-item: 240ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li:nth-child(4) { --slide-item: 360ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li:nth-child(n + 5) { --slide-item: 480ms; }
 
   /* Until the fonts and photos are in, the slide waits, so it opens once and complete. */
   html:not([data-slides-ready]) .slide {
@@ -1669,17 +1718,17 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
       animation: slide-rise 750ms var(--slide-ease) calc(var(--slide-wait) + var(--slide-delay)) backwards;
     }
 
-    & [data-field] > :is(ul, ol) > li {
+    & :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li {
       animation: slide-rise 700ms var(--slide-ease) calc(var(--slide-wait) + var(--slide-delay) + 150ms + var(--slide-item)) backwards;
     }
 
     /* A line that joins the items is drawn along with them: it reaches each item as that one
        arrives, at the pace the items follow each other. */
-    &[data-layout='plain-steps'] [data-field='steps'] > ol::before {
+    &[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps'])::before {
       animation: slide-line-down 240ms linear calc(var(--slide-delay) + 350ms) backwards;
     }
 
-    &[data-layout='plain-steps'] [data-field='steps'] > ol:has(> li:nth-child(4))::before {
+    &[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps']):has(> li:nth-child(4))::before {
       animation-duration: 360ms;
     }
 
@@ -2134,7 +2183,7 @@ html.slides-overview {
   margin: 0;
 }
 
-/* The PDF export (scripts/pdf.mjs): every slide on its own page, as the screen draws it. */
+/* The PDF export (cli/pdf.mjs): every slide on its own page, as the screen draws it. */
 .slides-pdf :is(.slides-nav, .slides-status, .slide__findings) {
   display: none;
 }
@@ -2225,9 +2274,10 @@ html.slides-pdf,
 
   /* The kussentje and the lines that are a fill. */
   .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']) ul > li::before,
+  .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']):is(ul) > li::before,
   .slide[data-layout='plain-schedule'] [data-field='moments']::before,
   .slide[data-layout='plain-three-pillars'] [data-field='pillars']::after,
-  .slide[data-layout='plain-steps'] [data-field='steps'] > ol::before {
+  .slide[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps'])::before {
     forced-color-adjust: none;
     background: CanvasText;
   }
@@ -2238,10 +2288,11 @@ html.slides-pdf,
   }
 
   /* Cards, the two columns and the numbered and dated blocks get their edge. */
-  .slide :is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul > li,
+  .slide :is(:is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul, ul:is([data-field='cards'], [data-field='figures'], [data-field='pillars'])) > li,
   .slide[data-layout='plain-two-columns'] > :is([data-field='left'], [data-field='right']),
   .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']) > ol > li::before,
-  .slide :is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol) > li::before,
+  .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']):is(ol) > li::before,
+  .slide :is(:is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol), :is(ul, ol):is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars'])) > li::before,
   .slide[data-layout='plain-schedule'] [data-field='moments'] strong {
     outline: 1px solid CanvasText;
     outline-offset: -1px;

@@ -82,7 +82,8 @@ const CASES = [
   ['a field past its words that still fits', slide('band-list', list({ intro: `<p data-field="intro">${words(25)}</p>` })), ['veld "intro": hoogstens 24 woorden, nu 25']],
   // One cause, one finding: the words and the box of a field come together.
   ['a field past its words that does not fit', slide('band-list', list({ intro: `<p data-field="intro">${words(300)}</p>` })), ['veld "intro" past niet (300 woorden, hoogstens 24): maak de tekst korter']],
-  ['a field within its words that does not fit', slide('band-list', list({ points: ['Een', 'w'.repeat(300), 'Drie'] })), ['veld "points" past niet: maak de tekst korter']],
+  // A long word breaks with a hyphen; a run of digits, like a code or a number, does not.
+  ['a field within its words that does not fit', slide('band-list', list({ points: ['Een', '1'.repeat(300), 'Drie'] })), ['veld "points" past niet: maak de tekst korter']],
   ['a point past the words of its field', slide('band-list', list({ points: ['Een', words(200), 'Drie'] })), ['veld "points" past niet (202 woorden, hoogstens 50): maak de tekst korter']],
   ['a point that does not fit', slide('plain-three-cards', cards([words(50), 'Een zin.', 'Een zin.'])), ['een punt in "cards" past niet: maak de tekst korter']],
   ['a point that does not fit in a field past its words', slide('plain-three-cards', cards([words(70), 'Een zin.', 'Een zin.'])), ['veld "cards" past niet (77 woorden, hoogstens 60): maak de tekst korter']],

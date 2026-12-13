@@ -206,7 +206,8 @@ staan er met reden:
 - **Plaatsen op het vlak**: de voet op 684 px, de meldingen van de controle 52 px boven de onderkant, de witte rand van 24 en 48 px, de marge van 72 px,
   het vlak van de stappen vanaf 845 px, de kolommen van de planning. Een dia is een vast vlak van
   1280 × 720 en geen pagina; deze maten komen uit het ontwerpcanvas.
-- **Uitlijning**: het grote aanhalingsteken staat waar het canvas het zet.
+- **Uitlijning**: het grote aanhalingsteken, het grote nummer van een tussenpagina en het
+  kerncijfer staan waar het canvas ze zet, de pay-off op de rand van het vlak.
 - **`--slide-scale`** is de schaal waarmee `slides.js` de dia op het scherm past, en
   **`--slides-nav-block`**, **`--slides-nav-inline`** en **`--slides-nav-scale`** de plek en de
   grootte die het de balk met knoppen geeft: in de marge, of kleiner in de band van de voet.
@@ -216,6 +217,10 @@ staan er met reden:
   gedeeld door die verkleining, zodat hij op het scherm even dik is.
 - **Letters in punten**: een dia heeft een eigen schaal (titel 32 pt, tekst 18 pt), want hij wordt
   van een afstand gelezen. Lintje's tekststappen zijn voor een scherm op armlengte.
+- **Drie gemengde kleuren**, met `color-mix` uit tokens van Lintje: de lijnen op blauw (wit op de
+  helft), de grote cijfers van de samenvatting (wit, voor 60 procent op blauw) en het grote
+  aanhalingsteken (de kleur van de titel, voor een kwart). Lintje heeft geen token voor een
+  zachtere tint op blauw; de controle meldt ze niet.
 
 De foto's in het voorbeeld zijn vrij te gebruiken (CC0, van Wikimedia Commons); de bronnen staan
 in [`examples/photos/SOURCES.md`](examples/photos/SOURCES.md). Zet er voor echt gebruik foto's
