@@ -742,6 +742,18 @@ describe('a deck', () => {
       assert.ok(gaps[0] > 0, `de titel loopt ${-gaps[0]} px over de tweede foto`)
       assert.equal(Math.round(gaps[1]), 16)
     })
+
+    it('the contact of the closing with a strip of photos on the margin', async () => {
+      const figure = `<figure><img src="${PHOTO}" alt="Een foto" /></figure>`
+      const page = await theatre.open(
+        deck([slide('blue-closing-photo-strip', `<h1>Bedankt</h1><div data-field="contact"><p>Naam</p></div><p data-field="text">Een zin.</p><div data-field="photos">${figure.repeat(3)}</div>`)]),
+      )
+      const right = await page.evaluate(() => {
+        const slide = document.querySelector('.slide').getBoundingClientRect()
+        return Math.round(document.querySelector('[data-field="contact"]').getBoundingClientRect().right - slide.left)
+      })
+      assert.equal(right, 1280 - 72)
+    })
   })
 
   // Each test opens its own pair of windows, so it runs alone and fails alone.
