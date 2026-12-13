@@ -142,6 +142,11 @@ deck zelf noemt (`data-theme`; een thema dat niet bestaat, laat dat van het deck
 deck noemt (`data-controls`), en `?check` toont de meldingen van de controle op de dia's. In de console geeft
 `slidesCheck()` dezelfde meldingen als een lijst.
 
+Het embleem op de eerste en de laatste dia is dat van het thema, met de naam van het thema ernaast.
+Een andere naam, zoals die van een dienst of directie, zet je met `data-organisation` op `<body>`;
+het embleem blijft dat van het thema. `data-emblem` op `<body>` mag alleen het embleem van het
+thema noemen (`embleem-rijksoverheid`): een ander meldt de controle.
+
 ## Presenteren
 
 Onderaan in het midden staat een balk met knoppen voor de vorige dia, de volgende dia, licht of

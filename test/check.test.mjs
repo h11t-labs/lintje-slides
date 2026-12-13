@@ -259,6 +259,13 @@ describe('the check of the deck', () => {
     assert.deepEqual(await findings(page), ['dia 1: data-theme="politie" bestaat niet; wel: rijksoverheid, marechaussee, defensie, landmacht, marine, luchtmacht'])
   })
 
+  it('reports an emblem that is not the theme’s with its first slide, and not a name beside it', async () => {
+    const page = await theatre.open(deck([slide('band-list', list())], { body: 'data-emblem="embleem-defensie" data-organisation="Een dienst"' }))
+    assert.deepEqual(await findings(page), ['dia 1: data-emblem="embleem-defensie" is niet het embleem van het thema rijksoverheid: haal data-emblem weg, het embleem volgt data-theme'])
+    const own = await theatre.open(deck([slide('band-list', list())], { body: 'data-emblem="embleem-rijksoverheid" data-organisation="Een dienst"' }))
+    assert.deepEqual(await findings(own), [])
+  })
+
   it('reports a side for the controls that does not exist with its first slide', async () => {
     const page = await theatre.open(deck([slide('band-list', list())], { body: 'data-controls="midden"' }))
     assert.deepEqual(await findings(page), ['dia 1: data-controls="midden" bestaat niet; wel: bottom, top, left, right'])

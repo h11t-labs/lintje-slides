@@ -594,6 +594,12 @@ export function check() {
     findings.unshift({ slide: 1, layout: slides[0]?.dataset.layout ?? '', message: `data-controls="${controls}" bestaat niet; wel: ${SIDES.join(', ')}`, elements: [] })
   }
   const theme = document.documentElement.dataset.theme
+  // The emblem belongs to the theme; data-organisation is only the name beside it.
+  const emblem = document.body.dataset.emblem
+  const known = theme ?? 'rijksoverheid'
+  if (emblem !== undefined && Object.hasOwn(organisations, known) && emblem !== `embleem-${known}`) {
+    findings.unshift({ slide: 1, layout: slides[0].dataset.layout ?? '', message: `data-emblem="${emblem}" is niet het embleem van het thema ${known}: haal data-emblem weg, het embleem volgt data-theme`, elements: [] })
+  }
   if (theme !== undefined && !Object.hasOwn(organisations, theme)) {
     findings.unshift({ slide: 1, layout: slides[0].dataset.layout ?? '', message: `data-theme="${theme}" bestaat niet; wel: ${Object.keys(organisations).join(', ')}`, elements: [] })
   }

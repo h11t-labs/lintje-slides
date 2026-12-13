@@ -74,6 +74,10 @@ hij niet.
   niet vanzelf: zet hem daar in het veld `speaker`.
 - **`data-theme`** is de organisatie: `rijksoverheid`, `marechaussee`, `defensie`, `landmacht`,
   `marine` of `luchtmacht`. Het embleem op de eerste en de laatste dia volgt het thema.
+- **`data-organisation`** op `<body>` is de naam naast het embleem, als die anders is dan die van
+  het thema, zoals een dienst of directie (`data-organisation="Dienst Voorbeeld"`). Het embleem zelf
+  hoort bij het thema: `data-emblem` op `<body>` mag alleen het embleem van het thema noemen
+  (`embleem-rijksoverheid` bij `rijksoverheid`), en de controle meldt een ander. Laat het weg.
 - **`data-controls`** op `<body>` zet de balk met knoppen op een andere plek dan onder: `top`,
   `left` of `right`. Laat het weg, tenzij de spreker erom vraagt; `?controls=left` achter de URL
   doet hetzelfde voor één keer. Zonder marge aan die kant staat de balk toch onderaan in de voet.
@@ -258,6 +262,7 @@ veld, een getal of een pad.
 | `geen <section class="slide"> gevonden` | Elke dia is een `<section class="slide">`: kijk of de klasse goed gespeld is. |
 | `het deck heeft geen taal` | Zet `lang="nl"` op `<html>`, zoals in het sjabloon. |
 | `data-theme="…" bestaat niet` | Neem een thema uit [Het bestand](#het-bestand); zonder het goede thema staat er geen embleem en een ander blauw. |
+| `data-emblem="…" is niet het embleem van het thema …` | Haal `data-emblem` weg: het embleem volgt `data-theme`. Een andere naam ernaast zet je met `data-organisation`. |
 | `data-controls="…" bestaat niet` | Neem `bottom`, `top`, `left` of `right`, of haal het attribuut weg. |
 | `data-chapter="…" past niet in de voet` | Een nummer en één of twee woorden; zie [Het bestand](#het-bestand). |
 | `de <title> past niet in de voet` | Hetzelfde voor de naam van het deck, op een dia zonder hoofdstuk: kort de `<title>` in. |
