@@ -174,6 +174,11 @@ geldt in die browser ook voor andere pagina's met Lintje. Bladeren met de pijltj
 PageDown, Home en End, Escape en de knoppen werken altijd. Een toets in een veld of op een knop
 blijft daar: Enter of spatie op een knop drukt die knop.
 
+Gaat het deck één dia vooruit, met een toets, een clicker, de knop of vanuit de sprekersweergave,
+dan bouwt de nieuwe dia zich op: blokken openen en tekst komt omhoog. Eén terug, Home of End, een
+link, een keuze in het overzicht en het openen van het deck tonen de dia meteen helemaal. Met
+minder beweging aan in het systeem staat elke dia meteen.
+
 Het nummer van de dia staat in de URL (`#3`). Herlaad je de pagina of deel je de link, dan kom je
 op dezelfde dia uit. Ga je met Terug in de browser naar een dia van vóór je laatste D, dan blijft
 het scherm zoals het is en past de URL zich aan.

@@ -1646,7 +1646,7 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
   font-variant-numeric: tabular-nums;
 }
 
-/* Opening a slide: a block opens from its left edge like the lint, a photo settles, and the title
+/* Opening a slide one step forward: a block opens from its left edge like the lint, a photo settles, and the title
    and fields rise in reading order, the items of a list just after their field. The plane stands
    at once: fading it in would flash the page's white between two blue slides. Only on screen, once the deck is ready; never in the overview, the pdf or with reduced
    motion. The footer and emblem are the frame and stay put. Calm enough to follow from the back of
@@ -1704,7 +1704,7 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
     visibility: hidden;
   }
 
-  html[data-slides-ready]:not(.slides-overview, .slides-pdf, .slides-speaking) .slide.is-current {
+  html[data-slides-ready]:not(.slides-overview, .slides-pdf, .slides-speaking) .slide.is-current.is-entering {
     &::after {
       animation: slide-block 850ms var(--slide-ease) 100ms backwards;
     }
