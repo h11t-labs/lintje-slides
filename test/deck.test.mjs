@@ -191,7 +191,10 @@ describe('a deck', () => {
       await page.keyboard.press('Enter')
       await shows(page, 3)
       assert.equal(await open(page), false)
-      assert.equal(await page.locator('.slide[role], .slide[tabindex], .slide[aria-label]').count(), 0)
+      assert.equal(await page.locator('.slide[role], .slide[aria-label], .slide[aria-current]').count(), 0)
+      // The focus stays with the slide you chose, which holds it only while it has it.
+      await page.waitForFunction(() => document.activeElement === document.querySelectorAll('.slide')[2])
+      assert.deepEqual(await page.locator('.slide[tabindex]').evaluateAll((slides) => slides.map((slide) => [slide.querySelector('h1').textContent, slide.getAttribute('tabindex')])), [['Drie', '-1']])
     })
 
     it('where a click goes to a slide', async () => {
@@ -209,6 +212,271 @@ describe('a deck', () => {
       await page.keyboard.press('Escape')
       assert.equal(await open(page), false)
       await shows(page, 2)
+    })
+  })
+
+  describe('keeps the keyboard where you are', () => {
+    const open = (page) => page.evaluate(() => document.documentElement.classList.contains('slides-overview'))
+    const mode = (page) => page.evaluate(() => document.documentElement.dataset.mode)
+    /** Focuses a button of the bar: lintje-icon-button does not pass focus() on. */
+    const focusButton = (page, name) => page.locator(`.slides-nav__${name}`).evaluate((host) => host.shadowRoot.querySelector('button').focus())
+    const active = (page) => page.evaluate(() => document.activeElement.querySelector?.(':scope > h1')?.textContent ?? document.activeElement.tagName)
+
+    it('Enter on a button of the bar presses it, also in the overview', async () => {
+      const page = await theatre.open(DECK, { hash: '#4' })
+      await page.keyboard.press('o')
+      await focusButton(page, 'mode')
+      await page.keyboard.press('Enter')
+      assert.equal(await mode(page), 'dark')
+      assert.equal(await open(page), true)
+      await focusButton(page, 'overview')
+      await page.keyboard.press('Enter')
+      assert.equal(await open(page), false)
+      await shows(page, 4)
+      // The focus stays on the button you pressed.
+      assert.equal(await page.evaluate(() => document.activeElement.classList.contains('slides-nav__overview')), true)
+    })
+
+    it('a letter with Shift or Caps Lock is the same key', async () => {
+      const page = await theatre.open(DECK)
+      await page.keyboard.press('Shift+D')
+      assert.equal(await mode(page), 'dark')
+      await page.keyboard.press('Shift+O')
+      assert.equal(await open(page), true)
+      await page.keyboard.press('Shift+O')
+      assert.equal(await open(page), false)
+    })
+
+    it('D works in the overview too', async () => {
+      const page = await theatre.open(DECK)
+      await page.keyboard.press('o')
+      await page.keyboard.press('d')
+      assert.equal(await mode(page), 'dark')
+      assert.equal(await open(page), true)
+    })
+
+    it('Escape in the overview leaves the focus on the slide you were on, with its title in the status', async () => {
+      const page = await theatre.open(DECK, { hash: '#2' })
+      await page.keyboard.press('o')
+      assert.equal(await page.locator('.slide[aria-current="true"]').evaluate((slide) => slide.querySelector('h1').textContent), 'Twee')
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('Escape')
+      assert.equal(await active(page), 'Twee')
+      assert.equal(await page.locator('.slide[aria-current]').count(), 0)
+      await page.keyboard.press('Space')
+      await shows(page, 3)
+      assert.equal(await active(page), 'Drie')
+      assert.equal(await page.locator('.slides-status').textContent(), 'Dia 3 van 5: Drie')
+      assert.equal(await page.locator('.slides-status').getAttribute('aria-live'), 'polite')
+      assert.equal(await page.locator('.slides-nav__count').getAttribute('aria-live'), null)
+    })
+
+    it('an arrow in a slide takes the focus along to the next one', async () => {
+      const linked = deck([slide('band-list', '<p data-field="intro">Een <a href="#2">link</a>.</p><ul data-field="points"><li>Een</li><li>Twee</li><li>Drie</li></ul>'), ...SLIDES.slice(1)])
+      const page = await theatre.open(linked)
+      await page.locator('.slide a').focus()
+      await page.keyboard.press('ArrowRight')
+      await shows(page, 2)
+      assert.equal(await active(page), 'Twee')
+    })
+  })
+
+  describe('lets the reader switch the one-character keys off', () => {
+    let context
+    before(async () => {
+      context = await theatre.browser.newContext()
+      await context.addInitScript(() => localStorage.setItem('lintje-character-keys', 'off'))
+    })
+    after(() => context.close())
+
+    it('as in Lintje: then the letters do nothing, and the rest works as before', async () => {
+      const page = await theatre.open(DECK, { context })
+      for (const key of ['o', 'd', '?']) await page.keyboard.press(key)
+      assert.deepEqual(
+        await page.evaluate(() => [document.documentElement.classList.contains('slides-overview'), document.documentElement.dataset.mode]),
+        [false, 'light'],
+      )
+      await page.keyboard.press('Space')
+      await shows(page, 2)
+      await page.keyboard.press('ArrowRight')
+      await shows(page, 3)
+    })
+
+    it('with the switch in the window of the shortcuts', async () => {
+      const page = await theatre.open(DECK, { context })
+      await page.locator('.slides-nav__help').click()
+      const toggle = page.locator('lintje-dialog[heading="Sneltoetsen"] lintje-toggle')
+      assert.equal(await toggle.evaluate((element) => element.checked), false)
+      await toggle.getByText('Sneltoetsen van één teken').click()
+      assert.equal(await page.evaluate(() => localStorage.getItem('lintje-character-keys')), null)
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('d')
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark')
+    })
+  })
+
+  describe('keeps its controls usable', () => {
+    const side = (page) => page.locator('.slides-nav').getAttribute('data-side')
+
+    it('at the bottom in the footer band when the chosen side has no margin', async () => {
+      const page = await theatre.open(DECK, { query: '?controls=top' })
+      assert.equal(await side(page), 'bottom')
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await page.waitForFunction(() => document.querySelector('.slides-nav').dataset.side === 'top')
+    })
+
+    it('inside the footer band on a smaller screen', async () => {
+      const page = await theatre.open(DECK, { hash: '#2' })
+      await page.setViewportSize({ width: 1024, height: 576 })
+      await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--slides-nav-scale') === '0.8')
+      const { nav, footer } = await page.evaluate(() => ({
+        nav: document.querySelector('.slides-nav').getBoundingClientRect().top,
+        footer: document.querySelector('.slide.is-current .slide__footer').getBoundingClientRect().top,
+      }))
+      // The band starts 12 px above the footer's text, on the slide's scale of 0.8.
+      assert.ok(nav >= footer - 12 * 0.8, `${nav} ${footer}`)
+    })
+
+    it('inside the window on the narrowest phone', async () => {
+      const page = await theatre.open(DECK)
+      await page.setViewportSize({ width: 320, height: 640 })
+      const { left, right } = await page.locator('.slides-nav').evaluate((nav) => nav.getBoundingClientRect())
+      assert.ok(left >= 0 && right <= 320, `${left} ${right}`)
+    })
+
+    it('back after a tap on a touch screen', async () => {
+      const page = await theatre.open(DECK)
+      await page.keyboard.press('ArrowRight')
+      assert.equal(await page.locator('.slides-nav.is-idle').count(), 1)
+      await page.evaluate(() => dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' })))
+      assert.equal(await page.locator('.slides-nav.is-idle').count(), 0)
+    })
+
+    it('without full screen in a frame that may not have it', async () => {
+      const page = await theatre.browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })
+      const errors = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      await page.route(`${theatre.origin}/zonder-scherm.html`, (route) =>
+        route.fulfill({ contentType: 'text/html; charset=utf-8', headers: { 'Permissions-Policy': 'fullscreen=()' }, body: DECK }),
+      )
+      await page.goto(`${theatre.origin}/zonder-scherm.html`)
+      await page.waitForSelector('html[data-slides-ready]', { state: 'attached' })
+      assert.equal(await page.locator('.slides-nav__fullscreen').isHidden(), true)
+      await page.keyboard.press('f')
+      await page.waitForTimeout(100)
+      assert.deepEqual(errors, [])
+      await page.close()
+    })
+  })
+
+  describe('shows a photo that loads lazily', () => {
+    it('and opens without waiting for it to come into view', async () => {
+      const photo = `<img data-field="photo" src="/examples/photos/binnenhof.jpg" alt="Een foto" loading="lazy" /><p data-field="text">Een zin.</p>`
+      const page = await theatre.open(deck([...SLIDES, slide('photo-panel', photo)]))
+      assert.deepEqual(await page.evaluate(() => window.slidesCheck()), [])
+    })
+  })
+
+  describe('keeps in step with another window', () => {
+    /** A second page of the deck at the same address, with its own slides. */
+    const second = async (context, path, html) => {
+      const page = await context.newPage({ viewport: { width: 1280, height: 720 } })
+      page.setDefaultTimeout(5000)
+      await page.route(`${theatre.origin}${path}*`, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }))
+      await page.goto(`${theatre.origin}${path}`)
+      await page.waitForSelector('html[data-slides-ready]', { state: 'attached' })
+      return page
+    }
+
+    it('that has fewer slides, without being pulled back to its last', async () => {
+      const context = await theatre.browser.newContext({ reducedMotion: 'reduce' })
+      const long = await second(context, '/samen.html', DECK)
+      const short = await second(context, '/samen.html', deck(SLIDES.slice(0, 3)))
+      await long.keyboard.press('End')
+      await shows(short, 3)
+      await long.waitForTimeout(300)
+      await shows(long, 5)
+      await context.close()
+    })
+
+    it('but not with a time far ahead, or from another origin', async () => {
+      const context = await theatre.browser.newContext({ reducedMotion: 'reduce' })
+      await context.route(`${theatre.origin}/ver.html*`, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: DECK }))
+      const page = await second(context, '/ver.html', DECK)
+      await page.evaluate(() => {
+        const channel = new BroadcastChannel(`lintje-slides ${location.pathname}`)
+        channel.postMessage({ lintjeSlides: 1, at: Date.now() + 3_600_000, slide: 4, dark: true })
+        setTimeout(() => channel.postMessage({ lintjeSlides: 1, at: Date.now(), slide: 3, dark: false }), 100)
+      })
+      await shows(page, 3)
+
+      // A page elsewhere that opens the deck neither hears it nor steers it.
+      const stranger = await context.newPage()
+      await stranger.goto(theatre.origin.replace('127.0.0.1', 'localhost'))
+      await stranger.evaluate(() => {
+        window.heard = []
+        addEventListener('message', (event) => window.heard.push(event.data))
+      })
+      const [opened] = await Promise.all([context.waitForEvent('page'), stranger.evaluate((url) => (window.deck = open(url)), `${theatre.origin}/ver.html`)])
+      await opened.waitForSelector('html[data-slides-ready]', { state: 'attached' })
+      await stranger.evaluate(() => window.deck.postMessage({ lintjeSlides: 1, at: Date.now(), slide: 4, dark: true }, '*'))
+      await opened.keyboard.press('ArrowRight')
+      await shows(opened, 2)
+      await opened.waitForTimeout(200)
+      assert.equal(await opened.evaluate(() => document.documentElement.dataset.mode), 'light')
+      assert.deepEqual(await stranger.evaluate(() => window.heard), [])
+      await context.close()
+    })
+  })
+
+  describe('keeps light or dark in the URL', () => {
+    it('also after Back in the browser', async () => {
+      const page = await theatre.open(DECK)
+      await page.keyboard.press('ArrowRight')
+      await shows(page, 2)
+      await page.keyboard.press('d')
+      await page.goBack()
+      await shows(page, 1)
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark')
+      assert.equal(new URL(page.url()).searchParams.get('mode'), 'dark')
+    })
+  })
+
+  describe('on paper and in a contrast theme', () => {
+    it('prints its planes and one slide per page, also from the overview', async () => {
+      const page = await theatre.open(DECK)
+      await page.keyboard.press('o')
+      await page.emulateMedia({ media: 'print' })
+      // The current tile is the focused one: both its line and its ring go.
+      const printed = await page.evaluate(() => {
+        const slide = document.querySelector('.slide.is-current:focus-visible')
+        const style = getComputedStyle(slide)
+        const hidden = (selector) => getComputedStyle(document.querySelector(selector)).display
+        return [style.printColorAdjust, style.transform, style.boxShadow, style.outlineStyle, getComputedStyle(document.body).display, hidden('.slide__number'), hidden('.slides-status')]
+      })
+      assert.deepEqual(printed, ['exact', 'none', 'none', 'none', 'block', 'none', 'none'])
+    })
+
+    it('marks the current slide in the overview and draws the kussentje in system colours', async () => {
+      const context = await theatre.browser.newContext({ forcedColors: 'active', reducedMotion: 'reduce' })
+      const points = slide('band-list', '<p data-field="intro">Een zin.</p><div data-field="points"><ul><li>Een</li><li>Twee</li><li>Drie</li></ul></div>')
+      const page = await theatre.open(deck([SLIDES[0], points, ...SLIDES.slice(2)]), { context, hash: '#2' })
+      const point = await page.evaluate(() => {
+        const style = getComputedStyle(document.querySelector('.slide.is-current [data-field="points"] li'), '::before')
+        return [style.forcedColorAdjust, style.backgroundColor === style.color || style.backgroundColor !== 'rgba(0, 0, 0, 0)']
+      })
+      assert.deepEqual(point, ['none', true])
+      await page.keyboard.press('o')
+      await page.keyboard.press('ArrowRight')
+      const marks = await page.evaluate(() =>
+        [...document.querySelectorAll('.slide')].slice(0, 3).map((slide) => {
+          const style = getComputedStyle(slide)
+          return `${style.outlineStyle} ${Math.round(Number.parseFloat(style.outlineWidth) * Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--slide-overview-zoom')))}`
+        }),
+      )
+      // Every tile has its edge, the current one a wide line, the focused one the ring.
+      assert.deepEqual(marks, ['solid 1', 'solid 4', 'solid 2'])
+      await context.close()
     })
   })
 

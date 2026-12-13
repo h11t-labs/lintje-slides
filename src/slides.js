@@ -1,11 +1,12 @@
 // Turns a page of <section class="slide" data-layout="…"> into a deck. Only the Lintje tags a
 // deck draws load, each from its own file, so a bundle carries no more than that.
-import { setIconSource } from '/node_modules/lintje/dist-elements/core.js'
+import { characterKeys, setCharacterKeys, setIconSource } from '/node_modules/lintje/dist-elements/core.js'
 import '/node_modules/lintje/dist-elements/tag/announcement.js'
 import '/node_modules/lintje/dist-elements/tag/dialog.js'
 import '/node_modules/lintje/dist-elements/tag/icon-button.js'
 import '/node_modules/lintje/dist-elements/tag/key.js'
 import '/node_modules/lintje/dist-elements/tag/logo.js'
+import '/node_modules/lintje/dist-elements/tag/toggle.js'
 import { LAYOUTS } from './layouts.js'
 
 setIconSource({ base: new URL('/node_modules/lintje/dist-icons/', location.href).href })
@@ -78,6 +79,7 @@ for (const chart of document.querySelectorAll('lintje-chart')) {
 if (document.querySelector('lintje-chart')) await import('/node_modules/lintje/dist-elements/tag/chart.js')
 
 const params = new URLSearchParams(location.search)
+const deckMode = document.documentElement.dataset.mode
 if (params.get('mode') === 'dark' || params.get('mode') === 'light') document.documentElement.dataset.mode = params.get('mode')
 if (params.has('theme')) document.documentElement.dataset.theme = params.get('theme')
 
@@ -106,6 +108,8 @@ function build() {
     const layout = LAYOUTS[slide.dataset.layout]
     if (slide.dataset.chapter !== undefined) chapter = slide.dataset.chapter
     chapters[index] = chapter
+    // The deck waits for every photo before it shows, and a lazy one off screen never comes.
+    for (const img of slide.querySelectorAll('img[loading="lazy"]')) img.loading = 'eager'
     for (const img of slide.querySelectorAll('img[data-focus]')) {
       const [x, y] = img.dataset.focus.split(/\s+/)
       img.style.objectPosition = `${x}% ${y ?? 50}%`
@@ -341,6 +345,10 @@ export function check() {
   if (controls !== undefined && !SIDES.includes(controls)) {
     findings.unshift({ slide: 1, layout: slides[0]?.dataset.layout ?? '', message: `data-controls="${controls}" bestaat niet; wel: ${SIDES.join(', ')}`, elements: [] })
   }
+  // Without a language a screen reader reads the deck in its own, and a tagged pdf has none.
+  if (!document.documentElement.lang.trim()) {
+    findings.unshift({ slide: 1, layout: slides[0]?.dataset.layout ?? '', message: 'het deck heeft geen taal: zet lang="nl" op <html>', elements: [] })
+  }
   return findings
 }
 
@@ -384,7 +392,7 @@ nav.dataset.side = side
 nav.setAttribute('aria-label', "Dia's")
 nav.innerHTML = `
   <lintje-icon-button variant="flat" class="slides-nav__previous" icon="functioneel-delta-naar-links" label="Vorige dia"></lintje-icon-button>
-  <span class="slides-nav__count" aria-live="polite"></span>
+  <span class="slides-nav__count"></span>
   <lintje-icon-button variant="flat" class="slides-nav__next" icon="functioneel-delta-naar-rechts" label="Volgende dia"></lintje-icon-button>
   <lintje-icon-button variant="flat" class="slides-nav__mode" icon="functioneel-darkmode" label="Donker"></lintje-icon-button>
   <lintje-icon-button variant="flat" class="slides-nav__overview" icon="functioneel-tegelweergave" label="Alle dia's"></lintje-icon-button>
@@ -392,6 +400,12 @@ nav.innerHTML = `
   <lintje-icon-button variant="flat" class="slides-nav__fullscreen" icon="multimedia-player-full-screen" label="Volledig scherm"></lintje-icon-button>
   <lintje-icon-button variant="flat" class="slides-nav__help" icon="functioneel-vraagteken" label="Sneltoetsen"></lintje-icon-button>`
 document.body.append(nav)
+
+// What a screen reader hears at each step: the number and the title, which the count alone lacks.
+const status = document.createElement('p')
+status.className = 'slides-status'
+status.setAttribute('aria-live', 'polite')
+document.body.append(status)
 
 // The keys, for the help window; the keydown handler below does what they say.
 const shortcuts = [
@@ -404,22 +418,28 @@ const shortcuts = [
   [['S'], 'Sprekersweergave in een tweede venster'],
   [['?'], 'Deze sneltoetsen'],
 ]
+// One-character keys can be switched off (WCAG 2.1.4); the choice is Lintje's, kept per browser.
+const CHARACTER_HINT = 'Uit werken alleen de pijltjes, spatie, PageUp, PageDown, Home, End, Escape en de knoppen.'
 const helpDialog = document.createElement('lintje-dialog')
 helpDialog.setAttribute('heading', 'Sneltoetsen')
 helpDialog.toggleAttribute('wide', true)
 helpDialog.innerHTML = `<dl class="slides-keys">${shortcuts
   .map(([keys, what]) => `<div class="slides-keys__row"><dt class="slides-keys__keys">${keys.map((key) => `<lintje-key>${key}</lintje-key>`).join(' ')}</dt><dd class="slides-keys__what">${what}</dd></div>`)
-  .join('')}</dl>`
+  .join('')}</dl>
+  <lintje-toggle slot="footer" label="Sneltoetsen van één teken" hint="${CHARACTER_HINT}"></lintje-toggle>`
+const characterToggle = helpDialog.querySelector('lintje-toggle')
+characterToggle.addEventListener('lintje-change', (event) => setCharacterKeys(event.detail.value))
 helpDialog.addEventListener('lintje-close', () => (helpDialog.open = false))
 document.body.append(helpDialog)
 
 const blockedDialog = document.createElement('lintje-dialog')
 blockedDialog.setAttribute('heading', 'Tweede venster tegengehouden')
-blockedDialog.innerHTML = '<p>De browser hield de sprekersweergave tegen. Sta pop-ups toe voor deze pagina en druk weer op S.</p>'
+blockedDialog.innerHTML = '<p>De browser hield de sprekersweergave tegen. Sta pop-ups toe voor deze pagina en open de sprekersweergave opnieuw met S of de knop in de balk.</p>'
 blockedDialog.addEventListener('lintje-close', () => (blockedDialog.open = false))
 document.body.append(blockedDialog)
 
 function help() {
+  characterToggle.checked = characterKeys()
   helpDialog.open = true
 }
 
@@ -433,7 +453,11 @@ const speakerButton = nav.querySelector('.slides-nav__speaker')
 const helpButton = nav.querySelector('.slides-nav__help')
 const root = document.documentElement
 
+let shown = 0
 function show(number) {
+  shown = number
+  // A slide that goes out of view takes the focus with it: the new one gets it instead.
+  const focused = !overviewOpen() && slides.some((slide, index) => index !== number - 1 && slide.contains(document.activeElement))
   slides.forEach((slide, index) => {
     slide.classList.toggle('is-current', index === number - 1)
     slide.classList.toggle('is-next', index === number)
@@ -443,11 +467,24 @@ function show(number) {
   next.disabled = number === slides.length
   const title = slides[number - 1]?.querySelector(':scope > h1')?.textContent.trim()
   document.title = `${presenting ? 'Spreker: ' : ''}${title ?? deck} (${number}/${slides.length})`
+  if (!presenting) status.textContent = `Dia ${number} van ${slides.length}${title ? `: ${title}` : ''}`
+  if (focused) focusSlide(slides[number - 1])
   if (presenting) speak(number)
 }
 
+// A slide takes the focus only while it has it, so Tab never stops at a slide on its own.
+function focusSlide(slide) {
+  for (const other of slides) if (other !== slide && other.getAttribute('tabindex') === '-1') other.removeAttribute('tabindex')
+  slide.tabIndex = -1
+  slide.focus({ preventScroll: true })
+}
+
+function clamp(number) {
+  return Math.min(Math.max(number, 1), slides.length)
+}
+
 function go(number) {
-  const target = Math.min(Math.max(number, 1), slides.length)
+  const target = clamp(number)
   if (target !== current()) location.hash = String(target)
 }
 
@@ -455,15 +492,25 @@ function scale() {
   const factor = Math.min(innerWidth / width, innerHeight / height)
   const style = document.documentElement.style
   style.setProperty('--slide-scale', String(factor))
-  // The controls stand in the margin beside the slide when it holds them, else just inside the
-  // slide's edge: at the bottom that is the footer's band.
-  const room = (margin) => `${margin >= 44 ? (margin - 42) / 2 : margin + 3 * factor}px`
-  style.setProperty('--slides-nav-block', room((innerHeight - height * factor) / 2))
-  style.setProperty('--slides-nav-inline', room((innerWidth - width * factor) / 2))
+  // The controls stand in the margin beside the slide when it holds them, else in the footer's
+  // band, the one place on the slide that keeps its middle free; there they shrink with the
+  // slide, but never below a 24 px target.
+  const block = (innerHeight - height * factor) / 2
+  const inline = (innerWidth - width * factor) / 2
+  const fits = (margin) => margin >= 44
+  const placed = side === 'bottom' || fits(side === 'top' ? block : inline) ? side : 'bottom'
+  nav.dataset.side = placed
+  const room = (margin) => `${fits(margin) ? (margin - 42) / 2 : margin + 3 * factor}px`
+  style.setProperty('--slides-nav-block', room(block))
+  style.setProperty('--slides-nav-inline', room(inline))
+  style.setProperty('--slides-nav-scale', String(placed === 'bottom' && !fits(block) ? Math.max(Math.min(factor, 1), 0.6) : 1))
 }
 
+// A frame without permission (an iframe without allow="fullscreen") has no full screen at all.
 function fullscreen() {
-  return document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()
+  if (!document.fullscreenEnabled) return
+  const change = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()
+  change.catch(() => {})
 }
 
 // Light or dark lives in the URL (?mode=dark) like the slide number, so a link keeps it.
@@ -474,6 +521,15 @@ function mode(dark = root.dataset.mode !== 'dark', { quiet = false } = {}) {
   url.searchParams.set('mode', dark ? 'dark' : 'light')
   history.replaceState(null, '', url)
   if (!quiet) tell()
+}
+
+// Each step is an entry in the history, and Back can land on one from before the last D: the
+// screen keeps its mode and the entry is written to match, so a reload or a link keeps it too.
+function keepMode() {
+  const url = new URL(location.href)
+  if ((url.searchParams.get('mode') ?? deckMode) === root.dataset.mode) return
+  url.searchParams.set('mode', root.dataset.mode)
+  history.replaceState(null, '', url)
 }
 
 // --- The speaker's view ------------------------------------------------------------------------
@@ -495,24 +551,33 @@ function peers() {
 let latest = 0
 let following = null
 
+// Only the deck's own origin hears a step. A file has no origin postMessage can name, and how a
+// browser names one differs, so over file:// any file counts.
+const local = location.protocol === 'file:'
+const origin = local ? '*' : location.origin
+const ours = (from) => (local ? from === 'null' || from.startsWith('file:') : from === location.origin)
+
 function tell() {
   latest = Math.max(Date.now(), latest + 1)
   const message = { lintjeSlides: 1, at: latest, slide: current(), dark: root.dataset.mode === 'dark' }
   channel?.postMessage(message)
-  for (const peer of peers()) peer.postMessage(message, '*')
+  for (const peer of peers()) peer.postMessage(message, origin)
 }
 
 function heard(message) {
-  if (message?.lintjeSlides !== 1 || !(message.at > latest)) return
+  // A time far ahead would silence every later message until this window caught up with it.
+  if (message?.lintjeSlides !== 1 || !(message.at > latest) || message.at > Date.now() + 60_000) return
   latest = message.at
   if (message.dark !== (root.dataset.mode === 'dark')) mode(message.dark, { quiet: true })
-  if (message.slide !== current()) following = message.slide
-  go(message.slide)
+  // A window with fewer slides stops at its last one and must not send that number back.
+  const target = clamp(message.slide)
+  if (target !== current()) following = target
+  go(target)
 }
 
 channel?.addEventListener('message', (event) => heard(event.data))
 addEventListener('message', (event) => {
-  if (!event.source || event.source === window || event.data?.lintjeSlides !== 1) return
+  if (!event.source || event.source === window || !ours(event.origin) || event.data?.lintjeSlides !== 1) return
   // Over file:// a reloaded deck has lost its speaker window; the window that writes to it is that.
   if (!presenting && event.source !== window.opener) speakerWindow = event.source
   heard(event.data)
@@ -607,6 +672,8 @@ if (presenting) {
   tick()
   setInterval(tick, 1000)
   new ResizeObserver(() => place()).observe(speaker)
+  // A low, narrow window scrolls the stacked view, and the slides go along with their frames.
+  speaker.addEventListener('scroll', () => place())
 }
 
 // Each slide stands at the top of its frame, scaled to fit it; the next one is a preview, out of
@@ -667,6 +734,7 @@ function overviewSize() {
 }
 
 function overview(open = !overviewOpen()) {
+  const onTile = slides.includes(document.activeElement)
   root.classList.toggle('slides-overview', open)
   // In the speaker's view the overview takes the window, with the controls at the bottom as usual.
   if (presenting) {
@@ -688,8 +756,9 @@ function overview(open = !overviewOpen()) {
       slide.tabIndex = 0
       slide.setAttribute('role', 'button')
       slide.setAttribute('aria-label', `Dia ${index + 1}${title ? `: ${title}` : ''}`)
+      if (index === current() - 1) slide.setAttribute('aria-current', 'true')
     } else {
-      for (const name of ['tabindex', 'role', 'aria-label']) slide.removeAttribute(name)
+      for (const name of ['tabindex', 'role', 'aria-label', 'aria-current']) slide.removeAttribute(name)
     }
   })
   if (open) {
@@ -705,6 +774,10 @@ function overview(open = !overviewOpen()) {
       // The focused slide is no longer a button and the controls moved back into the bar.
       // lintje-icon-button does not pass focus() on to its button.
       overviewButton.shadowRoot?.querySelector('button')?.focus()
+    } else if (onTile) {
+      // The focus stays where you are: on the slide, whose keys page on; a chosen slide takes it over
+      // once it shows. Closed with the button, it stays on the button.
+      focusSlide(slides[current() - 1])
     }
   }
 }
@@ -719,11 +792,16 @@ for (const slide of slides) {
 }
 
 // Only a change tells the other window: a window that just loaded must not pull the others back.
-addEventListener('hashchange', () => {
+// Back to an entry with another query fires popstate, and not always hashchange.
+function moved() {
+  keepMode()
+  if (current() === shown) return
   show(current())
   if (following === current()) following = null
   else tell()
-})
+}
+addEventListener('hashchange', moved)
+addEventListener('popstate', moved)
 addEventListener('resize', () => {
   scale()
   if (overviewOpen()) overviewSize()
@@ -735,8 +813,18 @@ modeButton.pressed = root.dataset.mode === 'dark'
 previous.addEventListener('click', () => go(current() - 1))
 next.addEventListener('click', () => go(current() + 1))
 fullscreenButton.addEventListener('click', fullscreen)
+fullscreenButton.hidden = !document.fullscreenEnabled
 speakerButton.addEventListener('click', openSpeaker)
 helpButton.addEventListener('click', help)
+
+// The one-character keys, in the overview as well; the reader can switch them off.
+const characters = {
+  f: fullscreen,
+  o: () => overview(),
+  d: () => mode(),
+  s: openSpeaker,
+  '?': help,
+}
 
 addEventListener('keydown', (event) => {
   // A key a Lintje element already handled (a chart's marks) or one typed into a field stays there.
@@ -746,8 +834,17 @@ addEventListener('keydown', (event) => {
   const dialogs = [helpDialog, blockedDialog]
   const inDialog = dialogs.some((dialog) => dialog.open || event.composedPath().includes(dialog))
   if (event.defaultPrevented || typing || event.metaKey || event.ctrlKey || event.altKey || inDialog) return
-  // Space on a focused button presses that button.
-  if (event.key === ' ' && target instanceof HTMLButtonElement) return
+  // Space and Enter on a focused button press that button.
+  if ((event.key === ' ' || event.key === 'Enter') && target instanceof HTMLButtonElement) return
+  // A letter counts in either case, so Shift and Caps Lock do not get in the way.
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+  if (Object.hasOwn(characters, key)) {
+    if (!characterKeys()) return
+    event.preventDefault()
+    characters[key]()
+    rest()
+    return
+  }
   if (overviewOpen()) return overviewKey(event)
   const keys = {
     ArrowRight: () => go(current() + 1),
@@ -759,11 +856,6 @@ addEventListener('keydown', (event) => {
     PageUp: () => go(current() - 1),
     Home: () => go(1),
     End: () => go(slides.length),
-    f: fullscreen,
-    o: () => overview(true),
-    d: () => mode(),
-    s: openSpeaker,
-    '?': help,
   }
   const action = keys[event.key]
   if (!action) return
@@ -773,9 +865,15 @@ addEventListener('keydown', (event) => {
   rest()
 })
 
-// In the overview the keys move between the slides; Enter goes to one, Escape or o goes back.
+// In the overview the keys move between the slides and Enter goes to one, while a slide has the
+// focus; Escape goes back from anywhere.
 function overviewKey(event) {
-  const index = Math.max(slides.indexOf(document.activeElement), 0)
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    return overview(false)
+  }
+  const index = slides.indexOf(document.activeElement)
+  if (index === -1) return
   const columns = overviewSize()
   const moves = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }
   let target
@@ -785,11 +883,6 @@ function overviewKey(event) {
   else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
     return choose(slides[index])
-  } else if (event.key === 'Escape' || event.key === 'o') {
-    event.preventDefault()
-    return overview(false)
-  } else if (event.key === '?') {
-    return help()
   } else return
   event.preventDefault()
   const slide = slides[Math.min(Math.max(target, 0), slides.length - 1)]
@@ -810,6 +903,8 @@ function wake() {
   idle = setTimeout(rest, 2500)
 }
 addEventListener('pointermove', wake)
+// A tap moves no mouse, so on a touch screen it brings the controls back too.
+addEventListener('pointerdown', (event) => event.pointerType !== 'mouse' && wake())
 
 build()
 scale()

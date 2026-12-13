@@ -143,3 +143,14 @@ describe('the findings on the slide', () => {
     assert.deepEqual(await findings(page), ['dia 2: veld "intro": hoogstens 24 woorden, nu 25'])
   })
 })
+
+describe('the check of the deck', () => {
+  let theatre
+  before(async () => (theatre = await stage()))
+  after(() => theatre.close())
+
+  it('reports a page without a language with its first slide', async () => {
+    const page = await theatre.open(deck([slide('band-list', list()), slide('band-list', list())]).replace(' lang="nl"', ''))
+    assert.deepEqual(await findings(page), ['dia 1: het deck heeft geen taal: zet lang="nl" op <html>'])
+  })
+})

@@ -635,6 +635,12 @@ body {
   border-top-right-radius: var(--slide-corner);
 }
 
+/* In dark the plane is lighter than the page, and the accent's line no longer reaches 3:1 on it:
+   a line there takes the accent's text tint, as Lintje has it. */
+[data-mode='dark'] .slide:is([data-layout^='plain-'], [data-layout='half-photo-right']) {
+  --slide-mark: var(--color-accent-text);
+}
+
 /* A title on top, the content from 200 px down: the plane's common grid. */
 .slide:is([data-layout='plain-three-cards'], [data-layout='plain-key-card'], [data-layout='plain-three-figures'],
     [data-layout='plain-two-columns'], [data-layout='plain-before-after'], [data-layout='plain-schedule'],
@@ -803,6 +809,8 @@ body {
 /* The quotation mark, large and faint, as the canvas draws it. */
 .slide[data-layout='plain-quote-portrait']::after {
   content: '“';
+  /* Decoration: a screen reader skips it. */
+  content: '“' / '';
   grid-area: 1 / 1 / 3 / 5;
   margin: 30px 0 0 60px;
   color: color-mix(in srgb, var(--slide-head) 25%, transparent);
@@ -1502,6 +1510,32 @@ body {
   transition: opacity var(--dur-base) var(--ease-fade);
 }
 
+/* In the footer's band the controls shrink with the slide, so they stay inside it. */
+html:not(.slides-overview, .slides-speaking) .slides-nav {
+  transform: scale(var(--slides-nav-scale, 1));
+  transform-origin: 50% 100%;
+}
+
+/* The status a screen reader hears at each step; the speaker's view says it in its own head. */
+.slides-status {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.slides-speaking .slides-status {
+  display: none;
+}
+
+/* A slide holds the focus only to keep your place; it is no control, so it shows no ring. */
+.slide[tabindex='-1']:focus {
+  outline: none;
+}
+
 /* The deck or the URL may move the controls to another side of the slide: at the top as they are,
    left and right as a column in the same order. Never in the overview or the speaker's view. */
 html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='top'] {
@@ -1540,6 +1574,20 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
   transition-duration: calc(var(--dur-base) * 3);
 }
 
+/* Nor under a mouse that rests on it. A tap leaves a hover behind, so only where a mouse hovers. */
+@media (hover: hover) {
+  .slides-nav.is-idle:hover {
+    opacity: 1;
+  }
+}
+
+/* On the narrowest phones the bar would run off the screen; a second window is no use there. */
+@media (max-width: 359px) {
+  .slides-nav__speaker {
+    display: none;
+  }
+}
+
 .slides-nav__count {
   min-width: 7ch;
   padding-inline: var(--space-1);
@@ -1549,15 +1597,11 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
   font-variant-numeric: tabular-nums;
 }
 
-/* Opening a slide: the plane fades up, a block opens from its left edge like the lint, a photo
-   settles, and the title and fields rise in reading order, the items of a list just after their
-   field. Only on screen, once the deck is ready; never in the overview, the pdf or with reduced
+/* Opening a slide: a block opens from its left edge like the lint, a photo settles, and the title
+   and fields rise in reading order, the items of a list just after their field. The plane stands
+   at once: fading it in would flash the page's white between two blue slides. Only on screen, once the deck is ready; never in the overview, the pdf or with reduced
    motion. The footer and emblem are the frame and stay put. Calm enough to follow from the back of
    a room, on an even ease-out rather than one that is over in its first tenth. */
-@keyframes slide-plane {
-  from { opacity: 0; }
-}
-
 @keyframes slide-block {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0); }
@@ -1585,6 +1629,14 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
   .slide {
     --slide-ease: cubic-bezier(0.33, 1, 0.68, 1);
     --slide-delay: 250ms;
+    --slide-wait: 0ms;
+  }
+
+  /* Text in a block waits until the block has mostly opened, so it never stands on the photo. */
+  .slide:is([data-layout='photo-title'], [data-layout='photo-closing-block'], [data-layout='photo-quote'],
+      [data-layout='photo-panel'], [data-layout='photo-statement'], [data-layout='photo-closing-panel'],
+      [data-layout='photo-divider']) {
+    --slide-wait: 350ms;
   }
 
   .slide > :nth-child(2) { --slide-delay: 370ms; }
@@ -1604,10 +1656,6 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
   }
 
   html[data-slides-ready]:not(.slides-overview, .slides-pdf, .slides-speaking) .slide.is-current {
-    &::before {
-      animation: slide-plane 550ms var(--ease-fade) backwards;
-    }
-
     &::after {
       animation: slide-block 850ms var(--slide-ease) 100ms backwards;
     }
@@ -1618,11 +1666,11 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
     }
 
     & > :is(h1, [data-field]):not(img, [data-field='photos']) {
-      animation: slide-rise 750ms var(--slide-ease) var(--slide-delay) backwards;
+      animation: slide-rise 750ms var(--slide-ease) calc(var(--slide-wait) + var(--slide-delay)) backwards;
     }
 
     & [data-field] > :is(ul, ol) > li {
-      animation: slide-rise 700ms var(--slide-ease) calc(var(--slide-delay) + 150ms + var(--slide-item)) backwards;
+      animation: slide-rise 700ms var(--slide-ease) calc(var(--slide-wait) + var(--slide-delay) + 150ms + var(--slide-item)) backwards;
     }
 
     /* A line that joins the items is drawn along with them: it reaches each item as that one
@@ -1654,7 +1702,13 @@ html.slides-overview,
   grid-template-columns: repeat(var(--slide-overview-columns, 4), max-content);
   gap: calc(var(--space-10) + var(--space-6)) var(--space-8);
   justify-content: center;
-  padding: calc(var(--space-10) + var(--space-6)) var(--space-10) var(--space-10);
+  /* At the foot room for the bar, which stands over the last row, and for a ring around a tile. */
+  padding: calc(var(--space-10) + var(--space-6)) var(--space-10) calc(var(--space-4) * 2 + var(--space-10) + var(--space-3));
+}
+
+/* Scrolling to a tile keeps its number, its ring and the bar's height in view. */
+html.slides-overview {
+  scroll-padding-block: calc(var(--space-10) + var(--space-3)) calc(var(--space-4) + var(--space-10) + var(--space-3));
 }
 
 /* Scaled, not zoomed: zoom lays the slide out again at its small size, where the browser lifts
@@ -1667,6 +1721,16 @@ html.slides-overview,
   display: grid;
   margin: 0 calc(1280px * (var(--slide-overview-zoom, 0.2) - 1)) calc(720px * (var(--slide-overview-zoom, 0.2) - 1)) 0;
   overflow: visible;
+  /* What falls outside the slide stays cut off, as on the screen; the clip leaves room for the
+     line, the ring and, above the left corner, the number. */
+  clip-path: polygon(
+    calc(-10 * var(--slide-px)) calc(-40 * var(--slide-px)),
+    calc(80 * var(--slide-px)) calc(-40 * var(--slide-px)),
+    calc(80 * var(--slide-px)) calc(-10 * var(--slide-px)),
+    calc(100% + 10 * var(--slide-px)) calc(-10 * var(--slide-px)),
+    calc(100% + 10 * var(--slide-px)) calc(100% + 10 * var(--slide-px)),
+    calc(-10 * var(--slide-px)) calc(100% + 10 * var(--slide-px))
+  );
   transform: scale(var(--slide-overview-zoom, 0.2));
   transform-origin: 0 0;
   cursor: pointer;
@@ -1678,14 +1742,25 @@ html.slides-overview,
   --slide-px: calc(1px / var(--slide-overview-zoom, 0.2));
 }
 
-/* The line hugs the slide; the focus ring stands outside it, so a focused current slide shows both. */
+/* The line hugs the slide; the focus ring stands outside it, so a focused current slide shows both.
+   The ring is Lintje's, scaled: its width, and its inner line in the gap just inside it. */
 .slides-overview .slide.is-current {
   box-shadow: 0 0 0 calc(4 * var(--slide-px)) var(--color-accent-line);
 }
 
 .slides-overview .slide:focus-visible {
-  outline: calc(3 * var(--slide-px)) solid var(--color-focus);
-  outline-offset: calc(8 * var(--slide-px));
+  --slide-ring-gap: calc(4 * var(--slide-px) + var(--focus-offset) / var(--slide-overview-zoom, 0.2));
+  outline: calc(var(--focus-width) / var(--slide-overview-zoom, 0.2)) solid var(--color-focus);
+  outline-offset: var(--slide-ring-gap);
+  box-shadow:
+    0 0 0 calc(4 * var(--slide-px)) var(--color-bg-inset),
+    0 0 0 var(--slide-ring-gap) var(--color-focus-inner);
+}
+
+.slides-overview .slide.is-current:focus-visible {
+  box-shadow:
+    0 0 0 calc(4 * var(--slide-px)) var(--color-accent-line),
+    0 0 0 var(--slide-ring-gap) var(--color-focus-inner);
 }
 
 .slide__number {
@@ -1991,16 +2066,23 @@ html.slides-overview,
   color: var(--color-text-muted);
 }
 
-/* A narrow window stacks the view: the slide, the notes, then what comes next. */
+/* A narrow window stacks the view: the slide, the notes, then what comes next. A narrow window is
+   often also low (a zoomed one is both), so the stack scrolls and the notes keep room to read. */
 @media (max-width: 720px) {
   .slides-presenter {
     grid-template:
-      'bar' auto
-      'now' auto
-      'notes' minmax(0, 1fr)
-      'next' auto
+      'bar' max-content
+      'now' max-content
+      'notes' minmax(12rem, max-content)
+      'next' max-content
       / minmax(0, 1fr);
+    overflow: auto;
     --slides-presenter-cap: 30vh;
+  }
+
+  /* The window's height no longer bounds the slide's row: the frame takes its own height. */
+  .slides-presenter__now {
+    grid-template-rows: auto auto;
   }
 }
 
@@ -2053,7 +2135,7 @@ html.slides-overview,
 }
 
 /* The PDF export (scripts/pdf.mjs): every slide on its own page, as the screen draws it. */
-.slides-pdf :is(.slides-nav, .slide__findings) {
+.slides-pdf :is(.slides-nav, .slides-status, .slide__findings) {
   display: none;
 }
 
@@ -2074,6 +2156,7 @@ html.slides-pdf,
 
 @media print {
   .slides-nav,
+  .slides-status,
   .slides-presenter,
   .slide__findings {
     display: none;
@@ -2090,6 +2173,7 @@ html.slides-pdf,
     overflow: visible;
   }
 
+  /* The planes and blocks are backgrounds, which a browser leaves off paper unless told. */
   .slide {
     position: relative;
     top: auto;
@@ -2097,5 +2181,69 @@ html.slides-pdf,
     display: grid;
     transform: none;
     break-after: page;
+    print-color-adjust: exact;
+  }
+
+  /* Printed with the overview open, the tiles are slides again. */
+  .slides-overview body {
+    display: block;
+    padding: 0;
+  }
+
+  .slides-overview .slide,
+  .slides-overview .slide.is-current,
+  .slides-overview .slide:focus-visible,
+  .slides-overview .slide.is-current:focus-visible {
+    margin: 0;
+    overflow: hidden;
+    clip-path: none;
+    transform: none;
+    box-shadow: none;
+    outline: none;
+  }
+
+  .slides-overview .slide__number {
+    display: none;
+  }
+}
+
+/* A contrast theme drops fills and shadows: what they carried is drawn again in system colours. */
+@media (forced-colors: active) {
+  .slides-overview .slide {
+    outline: var(--slide-px) solid CanvasText;
+  }
+
+  .slides-overview .slide.is-current:not(:focus-visible) {
+    outline: calc(4 * var(--slide-px)) solid Highlight;
+  }
+
+  .slides-overview .slide.is-current .slide__number {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+
+  /* The kussentje and the lines that are a fill. */
+  .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']) ul > li::before,
+  .slide[data-layout='plain-schedule'] [data-field='moments']::before,
+  .slide[data-layout='plain-three-pillars'] [data-field='pillars']::after,
+  .slide[data-layout='plain-steps'] [data-field='steps'] > ol::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']) li > ul > li::before {
+    background: transparent;
+    border-color: CanvasText;
+  }
+
+  /* Cards, the two columns and the numbered and dated blocks get their edge. */
+  .slide :is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul > li,
+  .slide[data-layout='plain-two-columns'] > :is([data-field='left'], [data-field='right']),
+  .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']) > ol > li::before,
+  .slide :is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol) > li::before,
+  .slide[data-layout='plain-schedule'] [data-field='moments'] strong {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
   }
 }

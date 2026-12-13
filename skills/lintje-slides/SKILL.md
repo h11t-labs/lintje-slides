@@ -76,7 +76,9 @@ hij niet.
   `marine` of `luchtmacht`. Het embleem op de eerste en de laatste dia volgt het thema.
 - **`data-controls`** op `<body>` zet de balk met knoppen op een andere plek dan onder: `top`,
   `left` of `right`. Laat het weg, tenzij de spreker erom vraagt; `?controls=left` achter de URL
-  doet hetzelfde voor één keer.
+  doet hetzelfde voor één keer. Zonder marge aan die kant staat de balk toch onderaan in de voet.
+- **`lang="nl"`** op `<html>` is de taal van het deck, voor een screenreader en de pdf; de
+  controle meldt een deck zonder.
 - **`data-chapter`** op de eerste dia van een hoofdstuk zet het hoofdstuk in de voet, tot een dia
   een ander zet; `data-chapter=""` zet het uit, zoals op de agenda en de samenvatting. De tekst
   staat letterlijk in de voet: een nummer en één of twee woorden (`data-chapter="2 Aanpak"`). Zet
@@ -245,6 +247,7 @@ Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij l
 | `de foto heeft een alt-tekst` | Beschrijf wat er op de foto staat. |
 | `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet het grijze vlak op zijn plek. |
 | `data-controls="…" bestaat niet` | Neem `bottom`, `top`, `left` of `right`, of haal het attribuut weg. |
+| `het deck heeft geen taal` | Zet `lang="nl"` op `<html>`, zoals in het sjabloon. |
 | `veld "chart": de JSON is ongeldig` | Zoek de fout in de JSON: vaak een komma te veel of te weinig, of een aanhalingsteken dat ontbreekt. |
 | `veld "chart": onbekende grafieksoort "…"` | Zet in `"kind"` een soort uit [Grafieken](#grafieken); zo ook bij `de grafiek heeft geen "kind"` en `de JSON heeft geen "chart"`. |
 | `veld "chart": bar heeft een lijst in "…"` of `een getal in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). |
@@ -258,5 +261,6 @@ in één regel. In de browser zet `?check` achter de URL dezelfde meldingen op d
 `npx lintje-slides serve` geeft de link naar elk deck. Bladeren gaat met de pijltjes, spatie of
 een clicker; F is volledig scherm, O het overzicht van alle dia's, D licht of donker, S de
 sprekersweergave: een tweede venster met de huidige en de volgende dia, de notities en de tijd, dat
-gelijk loopt met het deck. ? toont alle sneltoetsen. Het nummer van de dia staat in de URL (`#3`), dus een link opent op die
+gelijk loopt met het deck. ? toont alle sneltoetsen; daar zet de spreker de toetsen van één teken
+(F, O, D, S, ?) ook uit, en dan werken alleen het bladeren en de knoppen. Het nummer van de dia staat in de URL (`#3`), dus een link opent op die
 dia.

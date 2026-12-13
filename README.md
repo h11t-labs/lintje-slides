@@ -118,7 +118,7 @@ De pdf heeft een pagina per dia, de titel van het deck, een structuur met de taa
 een bladwijzer per dia. Dat maakt hem leesbaar voor een screenreader, maar het is
 geen PDF/UA en niet met PAC of veraPDF gecontroleerd.
 
-De controle meldt een onbekende indeling of veld, een `data-controls` dat geen plek is, een ontbrekend veld, te veel woorden of punten,
+De controle meldt een deck zonder taal (`lang` op `<html>`), een onbekende indeling of veld, een `data-controls` dat geen plek is, een ontbrekend veld, te veel woorden of punten,
 een foto zonder alt-tekst, opmaak in de inhoud, en tekst die niet in zijn vak past. Een deck met
 meldingen krijgt geen pdf en geen bundel, maar wel zijn beelden en zijn overzicht: die zijn om
 naar te kijken. Het overzicht is dat van het deck (toets O), als één png met elke dia genummerd en
@@ -136,10 +136,11 @@ donker, het overzicht van alle dia's, de sprekersweergave, volledig scherm en de
 het scherm hoger dan de dia, dan staat de balk in de marge eronder; anders in de band van de voet,
 waar het midden vrij is. Wil je de balk ergens anders, dan zet je `data-controls="top"`, `"left"`
 of `"right"` op `<body>`, of voor één keer `?controls=left` achter de URL; links en rechts staan de
-knoppen onder elkaar. Is er aan die kant geen marge, dan staat de balk net binnen de rand van de
-dia. Ze faden in als je de muis beweegt en faden langzamer
-uit als hij even stilstaat, als je bladert met de toetsen of een clicker, en kort nadat het deck
-opent. In de pdf staan ze nooit. In het overzicht staan alle dia's klein naast elkaar, met hun
+knoppen onder elkaar. Is er aan die kant geen marge, dan staat de balk toch onderaan in de band
+van de voet, want ergens anders zou hij de dia bedekken; in die band wordt hij met de dia kleiner.
+Ze faden in als je de muis beweegt of op het scherm tikt, en faden langzamer uit als de muis even
+stilstaat (niet als hij op de balk rust), als je bladert met de toetsen of een clicker, en kort
+nadat het deck opent. In de pdf staan ze nooit. In het overzicht staan alle dia's klein naast elkaar, met hun
 nummer; de dia waar je bent heeft een rand en een gevuld nummer: klik er een aan, of kies met de
 pijltoetsen en Enter. Met het toetsenbord gaat het zo:
 
@@ -154,8 +155,21 @@ pijltoetsen en Enter. Met het toetsenbord gaat het zo:
 | S | de sprekersweergave, in een tweede venster |
 | ? | de sneltoetsen, in een venster; ook onder de knop met het vraagteken |
 
+Een letter werkt ook met Shift of Caps Lock, en in het overzicht. De toetsen van één teken (F, O, D,
+S en ?) zet je uit in het venster Sneltoetsen, met de schakelaar "Sneltoetsen van één teken", voor
+wie met spraak bedient of per ongeluk een toets raakt (WCAG 2.1.4). De keuze is die van Lintje en
+geldt in die browser ook voor andere pagina's met Lintje. Bladeren met de pijltjes, spatie, PageUp,
+PageDown, Home en End, Escape en de knoppen werken altijd. Een toets in een veld of op een knop
+blijft daar: Enter of spatie op een knop drukt die knop.
+
 Het nummer van de dia staat in de URL (`#3`). Herlaad je de pagina of deel je de link, dan kom je
-op dezelfde dia uit.
+op dezelfde dia uit. Ga je met Terug in de browser naar een dia van vóór je laatste D, dan blijft
+het scherm zoals het is en past de URL zich aan.
+
+Een foto met `loading="lazy"` laadt het deck toch meteen: het toont pas als alle foto's er zijn.
+Met Ctrl+P druk je elke dia op een eigen pagina af, met zijn vlakken, ook als het overzicht open
+staat. In een contrastthema van Windows tekent het deck de randen, opsommingstekens en lijnen die
+anders een vlak of schaduw zijn in de kleuren van het systeem.
 
 ### Sprekersweergave
 
@@ -165,7 +179,9 @@ sprekersweergave in een tweede venster (`?presenter`). Bovenaan staan de naam va
 waar je bent, de duur als groot cijfer met de link Reset erboven, de tijd, en knoppen voor Vorige,
 Volgende en Sluiten. Daaronder staat links de dia die de zaal ziet met de volgende dia klein
 eronder, en rechts de notities. Het overzicht (O) werkt er ook. De twee vensters lopen gelijk, ook
-licht of donker, wat je ook gebruikt om te bladeren. Zet de sprekersweergave op
+licht of donker, wat je ook gebruikt om te bladeren; alleen vensters van hetzelfde adres praten
+met elkaar. In een smal of ingezoomd venster staan de delen onder elkaar en schuift de weergave.
+Zet de sprekersweergave op
 je eigen scherm, sleep het zaalvenster naar de beamer en druk daar op F.
 
 ## Hoe het werkt
@@ -184,7 +200,7 @@ je eigen scherm, sleep het zaalvenster naar de beamer en druk daar op F.
 
 `src/slides.css` noemt alleen tokens van Lintje voor kleur, ruimte tussen tekst en de hoeken. De
 controle van Lintje (`node node_modules/lintje/dist-elements/skills/lintje/check.mjs
-node_modules/lintje/dist-elements/tokens.json src/slides.css`) meldt toch eenentwintig plekken. Die
+node_modules/lintje/dist-elements/tokens.json src/slides.css`) meldt toch vierentwintig plekken. Die
 staan er met reden:
 
 - **Plaatsen op het vlak**: de voet op 684 px, de meldingen van de controle 52 px boven de onderkant, de witte rand van 24 en 48 px, de marge van 72 px,
@@ -192,11 +208,12 @@ staan er met reden:
   1280 × 720 en geen pagina; deze maten komen uit het ontwerpcanvas.
 - **Uitlijning**: het grote aanhalingsteken staat waar het canvas het zet.
 - **`--slide-scale`** is de schaal waarmee `slides.js` de dia op het scherm past, en
-  **`--slides-nav-block`** en **`--slides-nav-inline`** de plek die het de balk met knoppen geeft:
-  in de marge of net binnen de rand.
+  **`--slides-nav-block`**, **`--slides-nav-inline`** en **`--slides-nav-scale`** de plek en de
+  grootte die het de balk met knoppen geeft: in de marge, of kleiner in de band van de voet.
 - **Het overzicht**: `slides.js` zet het aantal kolommen en de verkleining
   (`--slide-overview-columns`, `--slide-overview-zoom`), en marges van 1280 en 720 px maal die
-  verkleining trekken de kleine dia's tegen elkaar.
+  verkleining trekken de kleine dia's tegen elkaar. De focusring van een tegel is die van Lintje,
+  gedeeld door die verkleining, zodat hij op het scherm even dik is.
 - **Letters in punten**: een dia heeft een eigen schaal (titel 32 pt, tekst 18 pt), want hij wordt
   van een afstand gelezen. Lintje's tekststappen zijn voor een scherm op armlengte.
 
