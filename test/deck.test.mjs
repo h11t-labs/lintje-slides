@@ -1,7 +1,9 @@
 // The deck in the browser: what it builds around a slide, the keys and buttons, the overview and
 // the speaker's view in a second window.
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { after, before, describe, it } from 'node:test'
+import { LAYOUTS } from '../src/layouts.js'
 import { PHOTO, deck, slide, stage } from './helpers.mjs'
 
 const list = '<p data-field="intro">Een zin.</p><ul data-field="points"><li>Een</li><li>Twee</li><li>Drie</li></ul>'
@@ -477,6 +479,33 @@ describe('a deck', () => {
       // Every tile has its edge, the current one a wide line, the focused one the ring.
       assert.deepEqual(marks, ['solid 1', 'solid 4', 'solid 2'])
       await context.close()
+    })
+  })
+
+  describe('draws its layouts', () => {
+    /** Every point of a list, with all slides in a row as in the PDF: its box and its mark. */
+    const points = (page) =>
+      page.evaluate(() => {
+        document.documentElement.classList.add('slides-pdf')
+        return [...document.querySelectorAll('.slide [data-field] li')].map((li) => {
+          const box = li.getBoundingClientRect()
+          const mark = getComputedStyle(li, '::before')
+          const layout = li.closest('.slide').dataset.layout
+          // The line along the steps is the list's own, where the others draw theirs on the field.
+          const line = layout === 'plain-steps' ? getComputedStyle(li.parentElement, '::before').height : ''
+          return [layout, Math.round(box.x), Math.round(box.y), Math.round(box.width), mark.content, mark.width, mark.backgroundColor, line]
+        })
+      })
+
+    it('a list that is its field itself as one inside a field', async () => {
+      const example = await readFile(new URL('../examples/begrijpelijke-brieven.html', import.meta.url), 'utf8')
+      const fields = Object.values(LAYOUTS).flatMap((layout) => Object.entries(layout.fields).filter(([, field]) => field.kind === 'text' && field.items).map(([name]) => name))
+      const pattern = new RegExp(`<div data-field="(${[...new Set(fields)].join('|')})">\\s*<(ul|ol)>([\\s\\S]*?)</\\2>\\s*</div>`, 'g')
+      const bare = example.replace(pattern, '<$2 data-field="$1">$3</$2>')
+      assert.equal(bare.match(/<(ul|ol) data-field=/g).length, 10)
+      const inside = await points(await theatre.open(example, { path: '/examples/in-een-veld.html' }))
+      const itself = await points(await theatre.open(bare, { path: '/examples/zelf-het-veld.html' }))
+      assert.deepEqual(itself, inside)
     })
   })
 

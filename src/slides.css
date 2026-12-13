@@ -159,16 +159,19 @@ body {
    first line, and a number a block one line high. The two blue layouts set their points out as
    columns and rows of their own. */
 .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']) {
+  &:is(ul, ol),
   & > :is(ul, ol) {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
   }
 
+  &:is(ul),
   & ul {
     padding-left: 1.5em;
   }
 
+  &:is(ol),
   & ol {
     padding-left: calc(0.5em + 1lh + var(--space-3));
   }
@@ -183,6 +186,7 @@ body {
     box-sizing: border-box;
   }
 
+  &:is(ul) > li::before,
   & ul > li::before {
     content: '';
     right: calc(100% + 0.5em);
@@ -193,6 +197,7 @@ body {
     border-radius: var(--slide-small);
   }
 
+  &:is(ol) > li::before,
   & ol > li::before {
     content: counter(list-item);
     right: calc(100% + var(--space-3));
@@ -226,11 +231,12 @@ body {
 }
 
 /* A numbered square: the badge of a card, a step, a pillar or an agenda item. */
-.slide :is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol) {
+.slide :is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol),
+.slide :is(ul, ol):is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) {
   counter-reset: slide-number;
 }
 
-.slide :is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol) > li::before {
+.slide :is(:is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol), :is(ul, ol):is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars'])) > li::before {
   counter-increment: slide-number;
   content: counter(slide-number);
   display: flex;
@@ -249,14 +255,15 @@ body {
 
 /* A card on the plane: a white block, square as Lintje frames a block. Only the small marks (a
    bullet, a number, a label) take the small corner of a control. */
-.slide :is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul {
+.slide :is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul,
+.slide ul:is([data-field='cards'], [data-field='figures'], [data-field='pillars']) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-6);
   height: 100%;
 }
 
-.slide :is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul > li {
+.slide :is(:is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul, ul:is([data-field='cards'], [data-field='figures'], [data-field='pillars'])) > li {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -669,7 +676,7 @@ body {
   height: 380px;
 }
 
-.slide[data-layout='plain-three-figures'] [data-field='figures'] > ul > li {
+.slide[data-layout='plain-three-figures'] :is([data-field='figures'] > ul, ul[data-field='figures']) > li {
   gap: 0;
   padding: var(--space-8) var(--space-8);
 }
@@ -708,7 +715,7 @@ body {
   background: var(--slide-card);
 }
 
-.slide[data-layout='plain-agenda'] [data-field='topics'] > ol > li {
+.slide[data-layout='plain-agenda'] :is([data-field='topics'] > ol, ol[data-field='topics']) > li {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
   column-gap: var(--space-6);
@@ -717,7 +724,7 @@ body {
   border-bottom: 1px solid var(--slide-line);
 }
 
-.slide[data-layout='plain-agenda'] [data-field='topics'] > ol > li:last-child {
+.slide[data-layout='plain-agenda'] :is([data-field='topics'] > ol, ol[data-field='topics']) > li:last-child {
   border-bottom: 0;
 }
 
@@ -983,12 +990,17 @@ body {
 
 .slide[data-layout='plain-schedule'] [data-field='moments'] > ol {
   position: relative;
+}
+
+.slide[data-layout='plain-schedule'] :is([data-field='moments'] > ol, ol[data-field='moments']) {
   display: grid;
   grid-template-columns: 240px 240px 240px 184px;
   column-gap: 60px;
 }
 
 .slide[data-layout='plain-schedule'] [data-field='moments'] li {
+  /* Over the line, also when the list is the field and the line its own. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -1088,11 +1100,11 @@ body {
   background: var(--slide-mark);
 }
 
-.slide[data-layout='plain-three-pillars'] [data-field='pillars'] > ul {
+.slide[data-layout='plain-three-pillars'] :is([data-field='pillars'] > ul, ul[data-field='pillars']) {
   gap: var(--space-6);
 }
 
-.slide[data-layout='plain-three-pillars'] [data-field='pillars'] > ul > li {
+.slide[data-layout='plain-three-pillars'] :is([data-field='pillars'] > ul, ul[data-field='pillars']) > li {
   gap: var(--space-3);
   padding: var(--space-6);
 }
@@ -1117,16 +1129,17 @@ body {
 
 .slide[data-layout='plain-steps'] > [data-field='steps'] {
   grid-area: 3 / 2;
+  align-self: start;
 }
 
-.slide[data-layout='plain-steps'] [data-field='steps'] > ol {
+.slide[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps']) {
   position: relative;
   display: grid;
   grid-auto-rows: 94px;
   row-gap: var(--space-6);
 }
 
-.slide[data-layout='plain-steps'] [data-field='steps'] > ol::before {
+.slide[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps'])::before {
   content: '';
   position: absolute;
   top: 24px;
@@ -1210,7 +1223,7 @@ body {
   align-self: center;
 }
 
-.slide[data-layout='band-list'] [data-field='points'] > ul {
+.slide[data-layout='band-list'] :is([data-field='points'] > ul, ul[data-field='points']) {
   gap: var(--space-6);
 }
 
@@ -1311,13 +1324,13 @@ body {
   grid-area: 3 / 2;
 }
 
-.slide[data-layout='blue-three-points'] [data-field='points'] > ul {
+.slide[data-layout='blue-three-points'] :is([data-field='points'] > ul, ul[data-field='points']) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-10);
 }
 
-.slide[data-layout='blue-three-points'] [data-field='points'] > ul > li {
+.slide[data-layout='blue-three-points'] :is([data-field='points'] > ul, ul[data-field='points']) > li {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -1371,7 +1384,7 @@ body {
   margin-top: var(--space-10);
 }
 
-.slide[data-layout='blue-summary'] [data-field='points'] > ol {
+.slide[data-layout='blue-summary'] :is([data-field='points'] > ol, ol[data-field='points']) {
   counter-reset: slide-number;
 }
 
@@ -1638,11 +1651,11 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
   .slide > :nth-child(4) { --slide-delay: 610ms; }
   .slide > :nth-child(n + 5) { --slide-delay: 730ms; }
 
-  .slide [data-field] > :is(ul, ol) > li { --slide-item: 0ms; }
-  .slide [data-field] > :is(ul, ol) > li:nth-child(2) { --slide-item: 120ms; }
-  .slide [data-field] > :is(ul, ol) > li:nth-child(3) { --slide-item: 240ms; }
-  .slide [data-field] > :is(ul, ol) > li:nth-child(4) { --slide-item: 360ms; }
-  .slide [data-field] > :is(ul, ol) > li:nth-child(n + 5) { --slide-item: 480ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li { --slide-item: 0ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li:nth-child(2) { --slide-item: 120ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li:nth-child(3) { --slide-item: 240ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li:nth-child(4) { --slide-item: 360ms; }
+  .slide :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li:nth-child(n + 5) { --slide-item: 480ms; }
 
   /* Until the fonts and photos are in, the slide waits, so it opens once and complete. */
   html:not([data-slides-ready]) .slide {
@@ -1663,17 +1676,17 @@ html:not(.slides-overview, .slides-speaking) .slides-nav[data-side='right'] {
       animation: slide-rise 750ms var(--slide-ease) calc(var(--slide-wait) + var(--slide-delay)) backwards;
     }
 
-    & [data-field] > :is(ul, ol) > li {
+    & :is([data-field] > :is(ul, ol), :is(ul, ol)[data-field]) > li {
       animation: slide-rise 700ms var(--slide-ease) calc(var(--slide-wait) + var(--slide-delay) + 150ms + var(--slide-item)) backwards;
     }
 
     /* A line that joins the items is drawn along with them: it reaches each item as that one
        arrives, at the pace the items follow each other. */
-    &[data-layout='plain-steps'] [data-field='steps'] > ol::before {
+    &[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps'])::before {
       animation: slide-line-down 240ms linear calc(var(--slide-delay) + 350ms) backwards;
     }
 
-    &[data-layout='plain-steps'] [data-field='steps'] > ol:has(> li:nth-child(4))::before {
+    &[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps']):has(> li:nth-child(4))::before {
       animation-duration: 360ms;
     }
 
@@ -2219,9 +2232,10 @@ html.slides-pdf,
 
   /* The kussentje and the lines that are a fill. */
   .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']) ul > li::before,
+  .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']):is(ul) > li::before,
   .slide[data-layout='plain-schedule'] [data-field='moments']::before,
   .slide[data-layout='plain-three-pillars'] [data-field='pillars']::after,
-  .slide[data-layout='plain-steps'] [data-field='steps'] > ol::before {
+  .slide[data-layout='plain-steps'] :is([data-field='steps'] > ol, ol[data-field='steps'])::before {
     forced-color-adjust: none;
     background: CanvasText;
   }
@@ -2232,10 +2246,11 @@ html.slides-pdf,
   }
 
   /* Cards, the two columns and the numbered and dated blocks get their edge. */
-  .slide :is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul > li,
+  .slide :is(:is([data-field='cards'], [data-field='figures'], [data-field='pillars']) > ul, ul:is([data-field='cards'], [data-field='figures'], [data-field='pillars'])) > li,
   .slide[data-layout='plain-two-columns'] > :is([data-field='left'], [data-field='right']),
   .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']) > ol > li::before,
-  .slide :is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol) > li::before,
+  .slide:where(:not([data-layout='blue-three-points'], [data-layout='blue-summary'])) :is([data-field='points'], [data-field='text'], [data-field='left'], [data-field='right']):is(ol) > li::before,
+  .slide :is(:is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars']) > :is(ul, ol), :is(ul, ol):is([data-field='cards'], [data-field='topics'], [data-field='steps'], [data-field='pillars'])) > li::before,
   .slide[data-layout='plain-schedule'] [data-field='moments'] strong {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
