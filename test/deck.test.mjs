@@ -75,6 +75,13 @@ describe('a deck', () => {
     })
   })
 
+  // A slide has no room for them, so the JSON need not say so.
+  it('draws a chart without its buttons to enlarge and download', async () => {
+    const json = '{ "description": "Een grafiek", "chart": { "kind": "bar", "labels": ["A"], "values": [1], "color": "sky-blue" } }'
+    const page = await theatre.open(deck([slide('band-chart', `<div data-field="chart"><lintje-chart><script type="application/json">${json}</script></lintje-chart></div>`)]))
+    assert.deepEqual(await page.locator('lintje-chart').evaluate((chart) => [chart.data.expandable, chart.data.download]), [false, false])
+  })
+
   describe('takes from its page and its URL', () => {
     it('the emblem and the organisation of the body', async () => {
       const page = await theatre.open(deck(SLIDES, { body: 'data-emblem="embleem-eigen" data-organisation="Een organisatie"' }))
