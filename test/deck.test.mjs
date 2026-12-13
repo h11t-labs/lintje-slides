@@ -170,16 +170,18 @@ describe('a deck', () => {
       assert.equal(new URL(page.url()).searchParams.get('mode'), 'light')
     })
 
+    // Over the overview: Escape closes the window, and only the window.
     it('the shortcuts on, and keeps the keys from the deck while they show', async () => {
       const page = await theatre.open(DECK)
       const open = () => page.locator('lintje-dialog[heading="Sneltoetsen"]').evaluate((dialog) => dialog.open)
+      await page.keyboard.press('o')
       await page.keyboard.press('?')
       assert.equal(await open(), true)
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('Escape')
       await page.waitForFunction(() => !document.querySelector('lintje-dialog[heading="Sneltoetsen"]').open)
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('slides-overview')), true)
       await shows(page, 1)
-      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('slides-overview')), false)
     })
   })
 
