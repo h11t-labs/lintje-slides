@@ -233,6 +233,8 @@ describe('a deck', () => {
       await page.keyboard.press('Enter')
       assert.equal(await open(page), false)
       await shows(page, 4)
+      // The focus stays on the button you pressed.
+      assert.equal(await page.evaluate(() => document.activeElement.classList.contains('slides-nav__overview')), true)
     })
 
     it('a letter with Shift or Caps Lock is the same key', async () => {
@@ -305,7 +307,8 @@ describe('a deck', () => {
       await page.locator('.slides-nav__help').click()
       const toggle = page.locator('lintje-dialog[heading="Sneltoetsen"] lintje-toggle')
       assert.equal(await toggle.evaluate((element) => element.checked), false)
-      await toggle.evaluate((element) => element.dispatchEvent(new CustomEvent('lintje-change', { detail: { value: true } })))
+      await toggle.getByText('Sneltoetsen van één teken').click()
+      assert.equal(await page.evaluate(() => localStorage.getItem('lintje-character-keys')), null)
       await page.keyboard.press('Escape')
       await page.keyboard.press('d')
       assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark')
@@ -444,12 +447,14 @@ describe('a deck', () => {
       const page = await theatre.open(DECK)
       await page.keyboard.press('o')
       await page.emulateMedia({ media: 'print' })
+      // The current tile is the focused one: both its line and its ring go.
       const printed = await page.evaluate(() => {
-        const slide = document.querySelector('.slide')
+        const slide = document.querySelector('.slide.is-current:focus-visible')
         const style = getComputedStyle(slide)
-        return [style.printColorAdjust, style.transform, getComputedStyle(document.body).display, getComputedStyle(slide.querySelector('.slide__number')).display]
+        const hidden = (selector) => getComputedStyle(document.querySelector(selector)).display
+        return [style.printColorAdjust, style.transform, style.boxShadow, style.outlineStyle, getComputedStyle(document.body).display, hidden('.slide__number'), hidden('.slides-status')]
       })
-      assert.deepEqual(printed, ['exact', 'none', 'block', 'none'])
+      assert.deepEqual(printed, ['exact', 'none', 'none', 'none', 'block', 'none', 'none'])
     })
 
     it('marks the current slide in the overview and draws the kussentje in system colours', async () => {

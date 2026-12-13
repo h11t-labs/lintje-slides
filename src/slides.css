@@ -2135,7 +2135,7 @@ html.slides-overview {
 }
 
 /* The PDF export (scripts/pdf.mjs): every slide on its own page, as the screen draws it. */
-.slides-pdf :is(.slides-nav, .slide__findings) {
+.slides-pdf :is(.slides-nav, .slides-status, .slide__findings) {
   display: none;
 }
 
@@ -2156,6 +2156,7 @@ html.slides-pdf,
 
 @media print {
   .slides-nav,
+  .slides-status,
   .slides-presenter,
   .slide__findings {
     display: none;
@@ -2189,7 +2190,10 @@ html.slides-pdf,
     padding: 0;
   }
 
-  .slides-overview .slide {
+  .slides-overview .slide,
+  .slides-overview .slide.is-current,
+  .slides-overview .slide:focus-visible,
+  .slides-overview .slide.is-current:focus-visible {
     margin: 0;
     overflow: hidden;
     clip-path: none;

@@ -551,9 +551,11 @@ function peers() {
 let latest = 0
 let following = null
 
-// Only the deck's own origin hears a step; over file:// the origin is 'null', which postMessage
-// cannot name.
-const origin = location.origin === 'null' ? '*' : location.origin
+// Only the deck's own origin hears a step. A file has no origin postMessage can name, and how a
+// browser names one differs, so over file:// any file counts.
+const local = location.protocol === 'file:'
+const origin = local ? '*' : location.origin
+const ours = (from) => (local ? from === 'null' || from.startsWith('file:') : from === location.origin)
 
 function tell() {
   latest = Math.max(Date.now(), latest + 1)
@@ -575,7 +577,7 @@ function heard(message) {
 
 channel?.addEventListener('message', (event) => heard(event.data))
 addEventListener('message', (event) => {
-  if (!event.source || event.source === window || event.origin !== location.origin || event.data?.lintjeSlides !== 1) return
+  if (!event.source || event.source === window || !ours(event.origin) || event.data?.lintjeSlides !== 1) return
   // Over file:// a reloaded deck has lost its speaker window; the window that writes to it is that.
   if (!presenting && event.source !== window.opener) speakerWindow = event.source
   heard(event.data)
@@ -732,6 +734,7 @@ function overviewSize() {
 }
 
 function overview(open = !overviewOpen()) {
+  const onTile = slides.includes(document.activeElement)
   root.classList.toggle('slides-overview', open)
   // In the speaker's view the overview takes the window, with the controls at the bottom as usual.
   if (presenting) {
@@ -771,9 +774,9 @@ function overview(open = !overviewOpen()) {
       // The focused slide is no longer a button and the controls moved back into the bar.
       // lintje-icon-button does not pass focus() on to its button.
       overviewButton.shadowRoot?.querySelector('button')?.focus()
-    } else {
+    } else if (onTile) {
       // The focus stays where you are: on the slide, whose keys page on; a chosen slide takes it over
-      // once it shows.
+      // once it shows. Closed with the button, it stays on the button.
       focusSlide(slides[current() - 1])
     }
   }
