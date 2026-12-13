@@ -582,20 +582,28 @@ describe('a deck', () => {
       return svg.evaluate((element) => [element.viewBox.baseVal.width, element.clientWidth])
     }
 
-    it('on any screen, and in the overview', async () => {
+    it('on any screen', async () => {
       const drawn = []
       for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 1024, height: 576 }]) {
         const context = await theatre.browser.newContext({ viewport, reducedMotion: 'reduce' })
-        const page = await theatre.open(CHART, { context })
-        drawn.push(await widths(page))
-        if (viewport.width === 1920) {
-          await page.keyboard.press('o')
-          drawn.push(await widths(page))
-        }
+        drawn.push(await widths(await theatre.open(CHART, { context })))
         await context.close()
       }
       const [width] = drawn[0]
-      assert.deepEqual(drawn, Array(4).fill([width, width]))
+      assert.deepEqual(drawn, Array(3).fill([width, width]))
+    })
+
+    // A chart on a slide not yet shown has no width; it draws for real in the overview, at its zoom.
+    it('in the overview', async () => {
+      const context = await theatre.browser.newContext({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' })
+      const later = deck([SLIDES[1], CHART.match(/<section[\s\S]*<\/section>/)[0]])
+      const page = await theatre.open(later, { context })
+      const [hidden] = await widths(page)
+      await page.keyboard.press('o')
+      await page.waitForFunction((hidden) => document.querySelector('lintje-chart').shadowRoot.querySelector('svg[viewBox]').viewBox.baseVal.width !== hidden, hidden)
+      const [width, shown] = await widths(page)
+      await context.close()
+      assert.equal(width, shown)
     })
   })
 
