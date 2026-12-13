@@ -60,7 +60,7 @@ export const LAYOUTS = {
     },
   },
   'photo-divider': {
-    name: 'Foto · Tussenpagina met kolom', ground: 'Foto', titleWords: 6,
+    name: 'Foto · Tussenpagina met kolom', ground: 'Foto', titleWords: 5,
     use: 'Het begin van een hoofdstuk, met een foto.',
     fields: {
       photo: photo, number: { kind: 'label', required: true, words: 1 }, label: { kind: 'label', words: 2 },
@@ -75,7 +75,7 @@ export const LAYOUTS = {
   'photo-quote': {
     name: 'Foto · Citaat', ground: 'Foto',
     use: 'Een citaat op een foto. De titel is onzichtbaar en telt voor het overzicht en de schermlezer.',
-    fields: { photo: photo, quote: { kind: 'text', required: true, words: 30 }, source: { kind: 'label', required: true, words: 6 } },
+    fields: { photo: photo, quote: { kind: 'text', required: true, words: 40 }, source: { kind: 'label', required: true, words: 6 } },
   },
   'photo-statement': {
     name: 'Foto · Stelling', ground: 'Foto', title: 'De stelling',
@@ -119,9 +119,9 @@ export const LAYOUTS = {
     fields: { portrait: { kind: 'photo' }, source: { kind: 'text', required: true, words: 16, parts: '<h3> met de naam en <p> met functie of datum' } },
   },
   'plain-three-figures': {
-    name: 'Vlak · Drie kerncijfers', ground: 'Vlak',
+    name: 'Vlak · Drie kerncijfers', ground: 'Vlak', titleWords: 12,
     use: 'Drie getallen die samen het verhaal vertellen.',
-    fields: { figures: { ...cards(3, '<ul>, elk een <li> met <strong> (het getal), <h3> en <p>'), words: 32 } },
+    fields: { figures: cards(3, '<ul>, elk een <li> met <strong> (het getal), <h3> en <p>') },
   },
   'plain-two-columns': {
     name: 'Vlak · Twee kolommen', ground: 'Vlak',
@@ -144,7 +144,7 @@ export const LAYOUTS = {
     use: 'Vier momenten op een tijdlijn, met waar het eindigt.',
     fields: {
       intro: { kind: 'text', words: 24 },
-      moments: { kind: 'text', required: true, items: [4, 4], words: 36, parts: '<ol>, elk een <li> met <strong> (het moment), <h3> en <p>' },
+      moments: { kind: 'text', required: true, items: [4, 4], words: 48, parts: '<ol>, elk een <li> met <strong> (het moment), <h3> en <p>' },
       end: { kind: 'label', words: 2 },
     },
   },
@@ -217,6 +217,6 @@ export const LAYOUTS = {
   'half-key-figure': {
     name: 'Half · Kerncijfer met foto', ground: 'Half', titleWords: 10,
     use: 'Eén getal dat telt, met een foto.',
-    fields: { photo: photo, figure: { kind: 'text', required: true, words: 22, parts: '<strong> (het getal), <h3> en <p>' } },
+    fields: { photo: photo, figure: { kind: 'text', required: true, words: 30, parts: '<strong> (het getal), <h3> en <p>' } },
   },
 }
