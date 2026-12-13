@@ -521,6 +521,16 @@ describe('a deck', () => {
       assert.deepEqual(printed, ['exact', 'none', 'none', 'none', 'block', 'none', 'none'])
     })
 
+    // The PDF of the command: the bar and the status do not come onto a page.
+    it('leaves its controls out of the PDF', async () => {
+      const page = await theatre.open(DECK)
+      const shown = await page.evaluate(() => {
+        document.documentElement.classList.add('slides-pdf')
+        return ['.slides-nav', '.slides-status'].map((selector) => getComputedStyle(document.querySelector(selector)).display)
+      })
+      assert.deepEqual(shown, ['none', 'none'])
+    })
+
     // Playwright emulates forced colours in Chromium only.
     it('marks the current slide in the overview and draws the kussentje in system colours', { skip: engine === 'webkit' && 'WebKit emuleert geen forced colors' }, async () => {
       const context = await theatre.browser.newContext({ forcedColors: 'active', reducedMotion: 'reduce' })
@@ -785,11 +795,12 @@ describe('a deck', () => {
     })
 
     it('with Reset, that starts the duration again', async () => {
-      const speaker = await view('', { setup: (own) => own.clock.install() })
+      // A clock that stands still, so only the jump counts.
+      const at = new Date('2027-01-01T09:00:00')
+      const speaker = await view('', { setup: (own) => own.clock.install({ time: at }).then(() => own.clock.pauseAt(at.getTime() + 1000)) })
       const elapsed = speaker.locator('.slides-presenter__elapsed')
-      // The clock of the context runs on as well, so a busy machine may add a second.
       await speaker.clock.fastForward('01:05')
-      assert.match(await elapsed.textContent(), /^0:01:0[5-9]$/)
+      assert.equal(await elapsed.textContent(), '0:01:05')
       await button(speaker, 'reset').click()
       assert.equal(await elapsed.textContent(), '0:00:00')
     })

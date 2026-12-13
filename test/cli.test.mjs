@@ -241,7 +241,7 @@ describe('lintje-slides', () => {
       assert.deepEqual([code, lines(stderr)], [1, ['weg.html: laadt niet als deck; /node_modules/@lintje/slides/src/weg.js is er niet']])
     })
 
-    it('says so at once when a page does not load as a deck', { timeout: 10000 }, async () => {
+    it('says so without the long wait when a page does not load as a deck', { timeout: 10000 }, async () => {
       const page = await project({ 'los.html': '<!doctype html><title>Los</title><section class="slide"><h1>Titel</h1></section>' })
       const { code, stderr } = await run(page.dir, 'check')
       await page.remove()
@@ -270,12 +270,18 @@ describe('lintje-slides', () => {
     it('with each slide on its own page, in the same place', async () => {
       const text = await pdf('out/drie.pdf')
       const order = /\/Kids\s*\[([^\]]*)\]/.exec(text)[1].match(/\d+ 0 R/g)
-      const marks = [...text.matchAll(/\/Title \(([^)]*)\)\s*\/Dest\s*\[(\d+ 0 R)\s*\/XYZ\s+[\d.]+\s+([\d.]+)/g)].map(([, title, page, y]) => [title, order.indexOf(page) + 1, Math.round(Number(y) / 10)])
-      assert.deepEqual(marks, [
-        ['Een', 1, 47],
-        ['Twee', 2, 47],
-        ['Drie', 3, 47],
-      ])
+      const marks = [...text.matchAll(/\/Title \(([^)]*)\)\s*\/Dest\s*\[(\d+ 0 R)\s*\/XYZ\s+[\d.]+\s+([\d.]+)/g)]
+      assert.deepEqual(
+        marks.map(([, title, page]) => [title, order.indexOf(page) + 1]),
+        [
+          ['Een', 1],
+          ['Twee', 2],
+          ['Drie', 3],
+        ],
+      )
+      // From the bottom of a page of 540 points high: the title stands in the band at the top.
+      const heights = marks.map(([, , , y]) => Number(y))
+      assert.ok(Math.max(...heights) - Math.min(...heights) < 4 && Math.min(...heights) > 400, String(heights))
     })
 
     // Tagged, so a screen reader gets the structure; the title of the deck, not of slide 1 with (1/3).
