@@ -163,8 +163,8 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
   `data-field`, met een veldnaam van de indeling.
 - **Een veld dat niet verplicht is, mag weg**: de indeling sluit dan aan. Zonder `result` nemen
   de stappen van `plain-steps` de hele breedte, zonder `portrait` staat de naam onder het citaat.
-- **De opmaak komt uit de indeling.** Schrijf geen `style` en geen `class` in de inhoud; de enige
-  uitzondering is `data-focus` op een foto. Een andere opmaak is een andere indeling.
+- **De opmaak komt uit de indeling.** Schrijf geen `style` en geen `class` in de inhoud of op de
+  `<section>`, behalve `class="slide"`; de enige uitzondering is `data-focus` op een foto. Een andere opmaak is een andere indeling.
 - **In een tekstveld** staan `<p>`, `<ul>`/`<ol>` met `<li>`, `<h3>`, `<h4>`, `<strong>`, `<em>`,
   `<a>`, `<br>` en `<mark>`; `layouts.md` zegt per veld welke. Een `<ul>` krijgt kussentjes, een
   `<ol>` genummerde blokjes; een lijst één niveau dieper mag, in een `<li>`.
@@ -248,10 +248,14 @@ Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij l
 | `de dia heeft één <h1> als titel, nu …` | Geef de dia precies één `<h1>`, direct in de `<section>`. |
 | `veld "…" is een <…>, nu …` | Zet in het veld het element dat de indeling vraagt: een `<img>` voor een foto, een `<lintje-chart>` voor een grafiek, een `<table>` voor een tabel. |
 | `de tabel heeft een <caption>, nu geen` | Zet boven de rijen een `<caption>` die zegt wat de tabel laat zien. |
+| `een <th> zonder scope` | Geef elke kopcel `scope="col"` (boven een kolom) of `scope="row"` (voor een rij). |
+| `de tabel heeft geen rijen` | Zet de rijen in een `<tbody>`, of kies een andere indeling. |
 | `veld "…" ontbreekt` | Voeg het veld toe; `layouts.md` zegt wat erin hoort. |
 | `"…" is geen veld van …` | De melding noemt de velden die wel bestaan. |
 | `heeft 3 punten, nu 4` | Neem het aantal punten dat de indeling heeft, of kies een andere. Of de punten passen, meet de controle pas als het aantal klopt. |
-| `<… style>` of `<… class>` | Haal de opmaak weg; wat de dia anders moet laten zien, is een andere indeling. |
+| `<… style>` of `<… class>` | Haal de opmaak weg, ook van de `<section>` zelf (die heeft alleen `class="slide"`); wat de dia anders moet laten zien, is een andere indeling. |
+| `tekst zonder data-field` | Zet de losse tekst in een veld van de indeling, of haal hem weg. |
+| `data-focus="…" is één of twee getallen van 0 tot 100` | Schrijf de plek in procenten, eerst van links en dan van boven: `data-focus="60 30"`. |
 | `de foto heeft een alt-tekst, nu geen` | Beschrijf wat er op de foto staat. |
 | `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet het grijze vlak op zijn plek. |
 | `data-controls="…" bestaat niet` | Neem `bottom`, `top`, `left` of `right`, of haal het attribuut weg. |

@@ -36,7 +36,7 @@ describe('lintje-slides', () => {
     folder = await project({
       'goed.html': GOOD,
       'map/ook goed.html': GOOD,
-      'enkel.html': GOOD.replaceAll('class="slide"', "class='slide is-x'"),
+      'enkel.html': GOOD.replaceAll('class="slide"', "class=' slide '"),
       'fout.html': FAULTY,
       // None of these is a deck of the project.
       'pagina.html': '<!doctype html><title>Een pagina</title><p>Geen dia.</p>',

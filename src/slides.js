@@ -84,6 +84,17 @@ if (params.get('mode') === 'dark' || params.get('mode') === 'light') document.do
 if (params.has('theme')) document.documentElement.dataset.theme = params.get('theme')
 
 const slides = [...document.querySelectorAll('.slide')]
+// The style and classes the author wrote on a slide and a photo with a focus: the deck adds its
+// own classes, object-position and transform, and the check reads these, also when it runs later.
+const authored = new Map(
+  [...slides, ...document.querySelectorAll('.slide img[data-focus]')].map((node) => [node, { style: node.getAttribute('style'), classes: [...node.classList] }]),
+)
+// data-focus is "x y" in percent, the second optional.
+const FOCUS = /^\s*(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?\s*$/
+const focusOf = (img) => {
+  const [, x, y = '50'] = img.dataset.focus.match(FOCUS) ?? []
+  return x !== undefined && Number(x) <= 100 && Number(y) <= 100 ? `${x}% ${y}%` : null
+}
 const deck = document.title
 // The chapter each slide stands in, as its footer says it; the speaker's view names it too.
 const chapters = []
@@ -111,8 +122,8 @@ function build() {
     // The deck waits for every photo before it shows, and a lazy one off screen never comes.
     for (const img of slide.querySelectorAll('img[loading="lazy"]')) img.loading = 'eager'
     for (const img of slide.querySelectorAll('img[data-focus]')) {
-      const [x, y] = img.dataset.focus.split(/\s+/)
-      img.style.objectPosition = `${x}% ${y ?? 50}%`
+      const focus = focusOf(img)
+      if (focus) img.style.objectPosition = focus
     }
     // A table's column of figures aligns right: every body cell in it is a number.
     for (const table of slide.querySelectorAll('[data-field] table')) markFigures(table)
@@ -197,8 +208,12 @@ function checkField(name, field, element, report) {
     if (!table) report(`${where} is een <table>, nu geen`)
     else {
       if (!table.querySelector('caption')?.textContent.trim()) report(`${where}: de tabel heeft een <caption>, nu geen`)
+      if (table.querySelector('th:not([scope])')) report(`${where}: een <th> zonder scope; zet scope="col" of scope="row"`)
       const rows = table.querySelectorAll('tbody tr').length
-      if (field.items && rows > field.items[1]) report(`${where}: hoogstens ${field.items[1]} rijen, nu ${rows}`)
+      if (!rows) report(`${where}: de tabel heeft geen rijen`)
+      else if (field.items && rows > field.items[1]) report(`${where}: hoogstens ${field.items[1]} rijen, nu ${rows}`)
+      // Too many rows is the finding; that they do not fit follows from it.
+      if (!rows || (field.items && rows > field.items[1])) return false
     }
   } else {
     for (const node of element.querySelectorAll('*')) {
@@ -218,6 +233,7 @@ function checkField(name, field, element, report) {
 
 function checkImage(img, where, report) {
   if (!img.getAttribute('alt')?.trim()) report(`${where}: de foto heeft een alt-tekst, nu geen`)
+  if (img.hasAttribute('data-focus') && !focusOf(img)) report(`${where}: data-focus="${img.dataset.focus}" is één of twee getallen van 0 tot 100, zoals "60 30"`)
   if (img.complete && img.naturalWidth === 0) report(`${where}: de foto ${img.getAttribute('src')} laadt niet`)
 }
 
@@ -264,6 +280,9 @@ function checkSlide(slide) {
     else if (seen.has(field)) report(`veld "${field}" staat er twee keer`, child)
     else seen.add(field)
   }
+  if ([...slide.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim())) {
+    report('tekst zonder data-field: alles op een dia staat in een veld')
+  }
   for (const [field, spec] of Object.entries(layout.fields)) {
     const element = slide.querySelector(`:scope > [data-field="${field}"]`)
     if (!element) {
@@ -274,11 +293,15 @@ function checkSlide(slide) {
     limit(element, spec.words)
   }
   // Styling belongs to the layout: a style or class in the content is a way around it.
+  const own = authored.get(slide)
+  if (own.classes.some((name) => name !== 'slide')) report('<section class>: de opmaak komt uit de indeling')
+  if (own.style !== null) report('<section style>: de opmaak komt uit de indeling')
   for (const node of slide.querySelectorAll('[style], [class]')) {
-    if (node.closest('lintje-chart, aside[data-notes], .slide__footer, .slide__logo, .slide__findings, .slide__number') || node === slide) continue
+    if (node.closest('lintje-chart, aside[data-notes], .slide__footer, .slide__logo, .slide__findings, .slide__number')) continue
     // The mark of an earlier finding is the check's own class.
     if ([...node.classList].some((name) => name !== 'is-error')) report(`<${node.tagName.toLowerCase()} class>: de opmaak komt uit de indeling`, node)
-    if (node.hasAttribute('style') && !node.matches('img[data-focus]')) report(`<${node.tagName.toLowerCase()} style>: de opmaak komt uit de indeling`, node)
+    const style = authored.has(node) ? authored.get(node).style : node.getAttribute('style')
+    if (style !== null) report(`<${node.tagName.toLowerCase()} style>: de opmaak komt uit de indeling`, node)
   }
   // What does not fit: a box that overflows, or a field past the frame.
   const wasCurrent = slide.classList.contains('is-current')

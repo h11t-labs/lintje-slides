@@ -34,12 +34,18 @@ const CASES = [
   ['an optional field missing', slide('band-chart', '<div data-field="chart"><lintje-chart></lintje-chart></div>'), []],
   ['a field of another layout', slide('band-list', `${list()}<p data-field="source">Bron</p>`), ['"source" is geen veld van band-list; wel: intro, points']],
   ['content outside a field', slide('band-list', `${list()}<p>Los</p>`), ['<p> zonder data-field: alles op een dia staat in een veld']],
+  ['text outside an element', slide('band-list', `${list()}Losse tekst`), ['tekst zonder data-field: alles op een dia staat in een veld']],
   ['a field twice', slide('band-list', `${list()}<p data-field="intro">Nog een zin.</p>`), ['veld "intro" staat er twee keer']],
   ['notes, with anything in them', slide('band-list', `${list()}<aside data-notes><div class="x" style="color: red"><table></table></div></aside>`), []],
 
   ['a photo', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto"`))), []],
   ['a photo with a focus', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="30 40"`))), []],
   ['a photo that is no <img>', slide('photo-panel', panel('<div data-field="photo"></div>')), ['veld "photo" is een <img>, nu een <div>']],
+  // A focus is the one styling of a photo, and the deck writes it itself.
+  ['a photo with a focus and a style', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="30 40" style="filter: grayscale(1)"`))), ['<img style>: de opmaak komt uit de indeling']],
+  ['a photo with a focus of one figure', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="30"`))), []],
+  ['a photo with a focus that is no figure', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="links boven"`))), ['veld "photo": data-focus="links boven" is één of twee getallen van 0 tot 100, zoals "60 30"']],
+  ['a photo with a focus past 100', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="50 120"`))), ['veld "photo": data-focus="50 120" is één of twee getallen van 0 tot 100, zoals "60 30"']],
   ['a photo without alt', slide('photo-panel', panel(img(`src="${PHOTO}"`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
   ['a photo with an empty alt', slide('photo-panel', panel(img(`src="${PHOTO}" alt=" "`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
   ['a photo that does not load', slide('photo-panel', panel(img('src="/bestaat-niet.jpg" alt="Een foto"'))), ['veld "photo": de foto /bestaat-niet.jpg laadt niet']],
@@ -65,6 +71,10 @@ const CASES = [
   ['a table field without a table', slide('band-table', '<div data-field="table"><p>Een zin.</p></div>'), ['veld "table" is een <table>, nu geen']],
   ['a table without a caption', slide('band-table', table(3, '')), ['veld "table": de tabel heeft een <caption>, nu geen']],
   ['a table past its rows', slide('band-table', table(7)), ['veld "table": hoogstens 6 rijen, nu 7']],
+  // Too many rows is the one finding, also when they run off the slide.
+  ['a table far past its rows', slide('band-table', table(14)), ['veld "table": hoogstens 6 rijen, nu 14']],
+  ['a table without rows', slide('band-table', '<div data-field="table"><table><caption>Een tabel</caption><thead><tr><th scope="col">Kop</th></tr></thead></table></div>'), ['veld "table": de tabel heeft geen rijen']],
+  ['a table with a head cell without scope', slide('band-table', '<div data-field="table"><table><caption>Een tabel</caption><thead><tr><th>Kop</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table></div>'), ['veld "table": een <th> zonder scope; zet scope="col" of scope="row"']],
 
   ['a tag that is no text', slide('band-list', list({ intro: '<p data-field="intro">Een <u>zin</u>.</p>' })), ['veld "intro": <u> hoort niet in tekst']],
   ['a point too few', slide('band-list', list({ points: ['Een', 'Twee'] })), ['veld "points" heeft 3 tot 5 punten, nu 2']],
@@ -73,6 +83,8 @@ const CASES = [
   ['a card too many', slide('plain-three-cards', cards(['Een zin.', 'Een zin.', 'Een zin.', 'Een zin.'])), ['veld "cards" heeft 3 punten, nu 4']],
   ['a card too many, past its words', slide('plain-three-cards', cards([words(20), words(20), words(20), words(20)])), ['veld "cards" heeft 3 punten, nu 4', 'veld "cards": hoogstens 60 woorden, nu 84']],
   ['a class in the content', slide('band-list', list({ intro: '<p data-field="intro" class="groot">Een zin.</p>' })), ['<p class>: de opmaak komt uit de indeling']],
+  ['a class on the slide', slide('band-list', list()).replace('class="slide"', 'class="slide groot"'), ['<section class>: de opmaak komt uit de indeling']],
+  ['a style on the slide', slide('band-list', list(), 'style="background: red"'), ['<section style>: de opmaak komt uit de indeling']],
   ['a style in the content', slide('band-list', list({ intro: '<p data-field="intro" style="color: red">Een zin.</p>' })), ['<p style>: de opmaak komt uit de indeling']],
 
   ['a field of the most words', slide('band-list', list({ intro: `<p data-field="intro">${words(24)}</p>` })), []],
