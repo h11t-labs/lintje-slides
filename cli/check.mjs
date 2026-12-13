@@ -21,7 +21,9 @@ export function check(decks, { images = false, sheet = false, dark = false } = {
       await page.addStyleTag({ content: '.slides-nav { display: none }' })
       for (let number = 1; number <= count; number++) {
         await page.evaluate((n) => (location.hash = String(n)), number)
-        await page.waitForTimeout(150)
+        await page.waitForFunction((n) => document.querySelectorAll('.slide')[n - 1].classList.contains('is-current'), number)
+        // A chart that comes into view measures and draws in the frame after.
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
         await page.screenshot({ path: `${dir}/${String(number).padStart(2, '0')}.png` })
       }
       console.log(`  beelden in ${dir}/`)

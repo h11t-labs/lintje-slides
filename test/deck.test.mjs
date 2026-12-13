@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { after, before, describe, it } from 'node:test'
 import { LAYOUTS } from '../src/layouts.js'
-import { PHOTO, deck, slide, stage } from './helpers.mjs'
+import { PHOTO, deck, engine, slide, stage } from './helpers.mjs'
 
 const list = '<p data-field="intro">Een zin.</p><ul data-field="points"><li>Een</li><li>Twee</li><li>Drie</li></ul>'
 const SLIDES = [
@@ -170,16 +170,18 @@ describe('a deck', () => {
       assert.equal(new URL(page.url()).searchParams.get('mode'), 'light')
     })
 
+    // Over the overview: Escape closes the window, and only the window.
     it('the shortcuts on, and keeps the keys from the deck while they show', async () => {
       const page = await theatre.open(DECK)
       const open = () => page.locator('lintje-dialog[heading="Sneltoetsen"]').evaluate((dialog) => dialog.open)
+      await page.keyboard.press('o')
       await page.keyboard.press('?')
       assert.equal(await open(), true)
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('Escape')
       await page.waitForFunction(() => !document.querySelector('lintje-dialog[heading="Sneltoetsen"]').open)
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('slides-overview')), true)
       await shows(page, 1)
-      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('slides-overview')), false)
     })
   })
 
@@ -340,6 +342,27 @@ describe('a deck', () => {
       await page.waitForFunction(() => document.querySelector('.slides-nav').dataset.side === 'top')
     })
 
+    /** The gap between the bar and the current slide, in pixels, once the bar stands on this side. */
+    const gap = async (page, side) => {
+      await page.waitForFunction((side) => document.querySelector('.slides-nav').dataset.side === side, side)
+      return page.evaluate((side) => {
+        const nav = document.querySelector('.slides-nav').getBoundingClientRect()
+        const slide = document.querySelector('.slide.is-current').getBoundingClientRect()
+        return Math.round({ bottom: nav.top - slide.bottom, top: slide.top - nav.bottom, left: slide.left - nav.right, right: nav.left - slide.right }[side])
+      }, side)
+    }
+
+    it('in the margin beside the slide when the screen has one, on the side the deck or the URL names', async () => {
+      const tall = await theatre.open(DECK)
+      const right = await theatre.open(deck(SLIDES, { body: 'data-controls="right"' }))
+      const left = await theatre.open(deck(SLIDES, { body: 'data-controls="right"' }), { query: '?controls=left' })
+      await tall.setViewportSize({ width: 1280, height: 900 })
+      for (const page of [right, left]) await page.setViewportSize({ width: 1600, height: 720 })
+      const gaps = [await gap(tall, 'bottom'), await gap(right, 'right'), await gap(left, 'left')]
+      assert.ok(gaps.every((pixels) => pixels >= 0), String(gaps))
+      assert.equal(await tall.evaluate(() => document.documentElement.style.getPropertyValue('--slides-nav-scale')), '1')
+    })
+
     it('inside the footer band on a smaller screen', async () => {
       const page = await theatre.open(DECK, { hash: '#2' })
       await page.setViewportSize({ width: 1024, height: 576 })
@@ -359,6 +382,31 @@ describe('a deck', () => {
       assert.ok(left >= 0 && right <= 320, `${left} ${right}`)
     })
 
+    it('out of sight after a key, and back when the mouse moves', async () => {
+      const page = await theatre.open(DECK)
+      await page.keyboard.press('ArrowRight')
+      assert.equal(await page.locator('.slides-nav.is-idle').count(), 1)
+      await page.mouse.move(200, 200)
+      await page.mouse.move(300, 300)
+      assert.equal(await page.locator('.slides-nav.is-idle').count(), 0)
+    })
+
+    it('with full screen on F and on its button', async () => {
+      const context = await theatre.browser.newContext({ reducedMotion: 'reduce' })
+      await context.addInitScript(() => {
+        window.asked = 0
+        Element.prototype.requestFullscreen = function () {
+          window.asked++
+          return Promise.resolve()
+        }
+      })
+      const page = await theatre.open(DECK, { context })
+      await page.keyboard.press('f')
+      await page.locator('.slides-nav__fullscreen').click()
+      assert.equal(await page.evaluate(() => window.asked), 2)
+      await context.close()
+    })
+
     it('back after a tap on a touch screen', async () => {
       const page = await theatre.open(DECK)
       await page.keyboard.press('ArrowRight')
@@ -367,7 +415,8 @@ describe('a deck', () => {
       assert.equal(await page.locator('.slides-nav.is-idle').count(), 0)
     })
 
-    it('without full screen in a frame that may not have it', async () => {
+    // WebKit has no Permissions-Policy for full screen.
+    it('without full screen in a frame that may not have it', { skip: engine === 'webkit' && 'WebKit kent fullscreen=() niet' }, async () => {
       const page = await theatre.browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })
       const errors = []
       page.on('pageerror', (error) => errors.push(error.message))
@@ -472,7 +521,18 @@ describe('a deck', () => {
       assert.deepEqual(printed, ['exact', 'none', 'none', 'none', 'block', 'none', 'none'])
     })
 
-    it('marks the current slide in the overview and draws the kussentje in system colours', async () => {
+    // The PDF of the command: the bar and the status do not come onto a page.
+    it('leaves its controls out of the PDF', async () => {
+      const page = await theatre.open(DECK)
+      const shown = await page.evaluate(() => {
+        document.documentElement.classList.add('slides-pdf')
+        return ['.slides-nav', '.slides-status'].map((selector) => getComputedStyle(document.querySelector(selector)).display)
+      })
+      assert.deepEqual(shown, ['none', 'none'])
+    })
+
+    // Playwright emulates forced colours in Chromium only.
+    it('marks the current slide in the overview and draws the kussentje in system colours', { skip: engine === 'webkit' && 'WebKit emuleert geen forced colors' }, async () => {
       const context = await theatre.browser.newContext({ forcedColors: 'active', reducedMotion: 'reduce' })
       const points = slide('band-list', '<p data-field="intro">Een zin.</p><div data-field="points"><ul><li>Een</li><li>Twee</li><li>Drie</li></ul></div>')
       const page = await theatre.open(deck([SLIDES[0], points, ...SLIDES.slice(2)]), { context, hash: '#2' })
@@ -492,6 +552,74 @@ describe('a deck', () => {
       // Every tile has its edge, the current one a wide line, the focused one the ring.
       assert.deepEqual(marks, ['solid 1', 'solid 4', 'solid 2'])
       await context.close()
+    })
+  })
+
+  // CI checks the examples in the new style, rijksoverheid, light and dark, at 1280 × 720. Each
+  // other way they can be shown still fits, once.
+  describe('fits the example decks', () => {
+    const ways = [
+      ['in the classic style', { classic: true }],
+      ['in another theme, in dark', { query: '?theme=defensie&mode=dark' }],
+      ['on a screen of 1920 × 1080', { viewport: { width: 1920, height: 1080 } }],
+      ['on a phone', { viewport: { width: 390, height: 844 } }],
+    ]
+    for (const name of ['begrijpelijke-brieven', 'sneller-beslissen']) {
+      for (const [way, { classic, query = '', viewport }] of ways) {
+        it(`${name} ${way}`, async () => {
+          let html = await readFile(new URL(`../examples/${name}.html`, import.meta.url), 'utf8')
+          if (classic) html = html.replace(' data-style-version="new"', '')
+          const context = await theatre.browser.newContext({ viewport: viewport ?? { width: 1280, height: 720 }, reducedMotion: 'reduce' })
+          const page = await theatre.open(html, { context, query, path: `/examples/${name}-${ways.findIndex(([other]) => other === way)}.html` })
+          const findings = await page.evaluate(() => window.slidesCheck())
+          await context.close()
+          assert.deepEqual(findings, [])
+        })
+      }
+    }
+  })
+
+  // The slide is drawn at 1280 × 720 and scaled to the screen: a chart that measured its scaled box
+  // would draw wider than its field and squeeze its text, as with Lintje 0.13.2 at 1920 × 1080.
+  describe('draws a chart at the size of the slide', () => {
+    const chart = { expandable: false, download: false, description: 'Twee staven', chart: { kind: 'bar', labels: ['A', 'B'], values: [1, 2], color: 'sky-blue' } }
+    const CHART = deck([slide('band-chart', `<div data-field="chart"><lintje-chart><script type="application/json">${JSON.stringify(chart)}</script></lintje-chart></div><p data-field="source">Bron</p>`)])
+
+    /** The width the chart drew for, and the width it has on the slide. */
+    const widths = async (page) => {
+      const svg = page.locator('lintje-chart svg.lintje-chart__svg').first()
+      await svg.waitFor({ state: 'attached' })
+      // A chart may draw once at a default width before it has measured itself (WebKit on Linux).
+      await svg.evaluate((element) => new Promise((resolve) => {
+        const settled = () => (element.viewBox.baseVal.width === element.clientWidth ? resolve() : requestAnimationFrame(settled))
+        settled()
+        setTimeout(resolve, 3000)
+      }))
+      return svg.evaluate((element) => [element.viewBox.baseVal.width, element.clientWidth])
+    }
+
+    it('on any screen', async () => {
+      const drawn = []
+      for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 1024, height: 576 }]) {
+        const context = await theatre.browser.newContext({ viewport, reducedMotion: 'reduce' })
+        drawn.push(await widths(await theatre.open(CHART, { context })))
+        await context.close()
+      }
+      const [width] = drawn[0]
+      assert.deepEqual(drawn, Array(3).fill([width, width]))
+    })
+
+    // A chart on a slide not yet shown has no width; it draws for real in the overview, at its zoom.
+    it('in the overview', async () => {
+      const context = await theatre.browser.newContext({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' })
+      const later = deck([SLIDES[1], CHART.match(/<section[\s\S]*<\/section>/)[0]])
+      const page = await theatre.open(later, { context })
+      const [hidden] = await widths(page)
+      await page.keyboard.press('o')
+      await page.waitForFunction((hidden) => document.querySelector('lintje-chart').shadowRoot.querySelector('svg[viewBox]').viewBox.baseVal.width !== hidden, hidden)
+      const [width, shown] = await widths(page)
+      await context.close()
+      assert.equal(width, shown)
     })
   })
 
@@ -593,49 +721,122 @@ describe('a deck', () => {
     })
   })
 
+  // Each test opens its own pair of windows, so it runs alone and fails alone.
   describe('with a speaker’s view', () => {
-    let context, page, speaker
-    before(async () => {
-      context = await theatre.browser.newContext()
-      page = await theatre.open(DECK, { context })
-      ;[speaker] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')])
+    const contexts = []
+    after(() => Promise.all(contexts.map((context) => context.close())))
+    const context = async () => {
+      const context = await theatre.browser.newContext({ reducedMotion: 'reduce' })
+      contexts.push(context)
+      return context
+    }
+
+    /** The deck on this slide, and the speaker's view it opens with S. */
+    const pair = async (hash = '') => {
+      const page = await theatre.open(DECK, { context: await context(), hash })
+      const [speaker] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')])
       speaker.setDefaultTimeout(5000)
       await speaker.waitForSelector('html[data-slides-ready]', { state: 'attached' })
-    })
-    after(() => context.close())
-
-    const notes = () => speaker.locator('.slides-presenter__text').innerHTML()
+      return { page, speaker }
+    }
+    /** The speaker's view alone, opened by its address. */
+    const view = async (hash = '', { setup } = {}) => {
+      const own = await context()
+      await setup?.(own)
+      return theatre.open(DECK, { context: own, query: '?presenter', hash })
+    }
+    const notes = (speaker) => speaker.locator('.slides-presenter__text').innerHTML()
+    const button = (speaker, name) => speaker.locator(`.slides-presenter__${name}`)
 
     it('opens the same deck in a second window', async () => {
+      const { speaker } = await pair()
       assert.equal(new URL(speaker.url()).searchParams.has('presenter'), true)
       assert.equal(await speaker.title(), 'Spreker: Een (1/5)')
       assert.equal(await speaker.locator('.slides-presenter__title').textContent(), 'Proefdeck')
-      assert.equal(await notes(), '<p class="slides-presenter__empty">Geen notities bij deze dia.</p>')
+      assert.equal(await notes(speaker), '<p class="slides-presenter__empty">Geen notities bij deze dia.</p>')
     })
 
     it('that follows the deck, with the notes of the slide', async () => {
+      const { page, speaker } = await pair()
       await page.keyboard.press('ArrowRight')
       await shows(speaker, 2)
-      assert.equal(await notes(), '<p>Zeg dit <strong>eerst</strong>.</p>')
+      assert.equal(await notes(speaker), '<p>Zeg dit <strong>eerst</strong>.</p>')
       assert.equal(await speaker.locator('.slides-presenter__next').getAttribute('aria-label'), 'Volgende dia: Drie')
     })
 
     it('that the deck follows', async () => {
+      const { page, speaker } = await pair('#2')
       await speaker.keyboard.press('ArrowRight')
       await shows(page, 3)
     })
 
     it('in the same mode', async () => {
+      const { page, speaker } = await pair()
       await page.keyboard.press('d')
       await speaker.waitForFunction(() => document.documentElement.dataset.mode === 'dark')
     })
 
     it('and says where the deck ends', async () => {
+      const { page, speaker } = await pair('#3')
       const end = speaker.locator('.slides-presenter__end')
       assert.equal(await end.isHidden(), true)
       await speaker.keyboard.press('End')
       await shows(page, 5)
       assert.equal(await end.isVisible(), true)
+    })
+
+    it('with Vorige and Volgende, each off at its end', async () => {
+      const speaker = await view('#2')
+      const off = () => Promise.all(['previous', 'forward'].map((name) => button(speaker, name).evaluate((element) => element.disabled)))
+      assert.deepEqual(await off(), [false, false])
+      await button(speaker, 'previous').click()
+      await shows(speaker, 1)
+      assert.deepEqual(await off(), [true, false])
+      await speaker.keyboard.press('End')
+      await shows(speaker, 5)
+      assert.deepEqual(await off(), [false, true])
+      await button(speaker, 'forward').click()
+      await button(speaker, 'previous').click()
+      await shows(speaker, 4)
+    })
+
+    it('with Reset, that starts the duration again', async () => {
+      // A clock that stands still, so only the jump counts.
+      const at = new Date('2027-01-01T09:00:00')
+      const speaker = await view('', { setup: (own) => own.clock.install({ time: at }).then(() => own.clock.pauseAt(at.getTime() + 1000)) })
+      const elapsed = speaker.locator('.slides-presenter__elapsed')
+      await speaker.clock.fastForward('01:05')
+      assert.equal(await elapsed.textContent(), '0:01:05')
+      await button(speaker, 'reset').click()
+      assert.equal(await elapsed.textContent(), '0:00:00')
+    })
+
+    it('with the overview, which takes the window until Escape', async () => {
+      const speaker = await view('#2')
+      const state = () => speaker.evaluate(() => [document.documentElement.classList.contains('slides-overview'), document.querySelector('.slides-presenter').hidden])
+      await speaker.keyboard.press('o')
+      assert.deepEqual(await state(), [true, true])
+      await speaker.keyboard.press('ArrowRight')
+      await speaker.keyboard.press('Escape')
+      assert.deepEqual(await state(), [false, false])
+      await shows(speaker, 2)
+      assert.equal(await speaker.evaluate(() => document.activeElement.classList.contains('slides-nav__overview')), true)
+    })
+
+    it('with Sluiten, after which the window is the deck again', async () => {
+      const speaker = await view('#3')
+      await button(speaker, 'close').click()
+      await speaker.waitForURL((url) => !url.searchParams.has('presenter') && url.hash === '#3')
+      await speaker.waitForSelector('html[data-slides-ready]', { state: 'attached' })
+      assert.equal(await speaker.locator('.slides-presenter').count(), 0)
+    })
+
+    it('and a window that says so when the browser holds it back', async () => {
+      const own = await context()
+      await own.addInitScript(() => (window.open = () => null))
+      const page = await theatre.open(DECK, { context: own })
+      await page.locator('.slides-nav__speaker').click()
+      assert.equal(await page.locator('lintje-dialog[heading="Tweede venster tegengehouden"]').evaluate((dialog) => dialog.open), true)
     })
   })
 })

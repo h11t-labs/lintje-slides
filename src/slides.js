@@ -726,6 +726,8 @@ function show(number) {
 function focusSlide(slide) {
   for (const other of slides) if (other !== slide && other.getAttribute('tabindex') === '-1') other.removeAttribute('tabindex')
   slide.tabIndex = -1
+  // WebKit judges focusability on the style from before the slide became current: read it first.
+  slide.getBoundingClientRect()
   slide.focus({ preventScroll: true })
 }
 

@@ -30,12 +30,15 @@ npm run dev                          # de server op poort 5190
 npm run check                        # elk deck in de repo, in licht
 npm run check -- --dark --images     # in donker, met een png per dia in out/
 npm test                             # de tests in test/
+npm run test:webkit                  # het deck en de bundel ook in WebKit (npx playwright install webkit)
 npm run catalog                      # de catalogus van de skill uit src/layouts.js
 ```
 
 Een wijziging aan de opmaak bekijk je in licht **en** donker, en in het overzicht (toets O). De
-check in CI (`.github/workflows/check.yml`) draait de controle in licht en donker en de tests,
-kijkt of de catalogus bij `src/layouts.js` past en of het pakket de goede bestanden bevat.
+check in CI (`.github/workflows/check.yml`) draait de controle in licht en donker en de tests op
+Node 22, 24 en 26, op Node 24 ook in WebKit, en kijkt of de catalogus bij `src/layouts.js` past en
+of het pakket de goede bestanden bevat. De taak `check` wacht op alle versies: één naam voor het
+resultaat, ook voor een regel op `main` die een geslaagde check eist.
 
 Het voorbeelddeck staat online op <https://h11t-labs.github.io/lintje-slides/>: bij elke release
 (een tag `v0.4.0`) maakt `.github/workflows/pages.yml` er een bundel van en zet die op GitHub Pages.
@@ -43,20 +46,23 @@ Het voorbeelddeck staat online op <https://h11t-labs.github.io/lintje-slides/>: 
 ## Tests
 
 `npm run check` bewaakt het goede pad: het voorbeelddeck heeft geen meldingen. De tests in `test/`
-bewaken de rest, met de testrunner van Node en de Chromium van Playwright:
+bewaken de rest, met de testrunner van Node en de Chromium van Playwright; `npm run test:webkit`
+draait het deck en de bundel ook in WebKit, de engine van Safari:
 
 - `check.test.mjs`: per regel van de controle een dia die hem breekt, met precies de meldingen die
   hij geeft. Een nieuwe regel of een andere melding krijgt hier zijn rij.
 - `deck.test.mjs`: wat het deck om een dia bouwt, de toetsen en knoppen, het overzicht en de
   sprekersweergave.
 - `cli.test.mjs`: de opdracht in een eigen project, zoals iemand die het pakket installeert hem
-  draait: welke decks hij vindt, wat `check`, `pdf` en `bundle` schrijven en wanneer ze weigeren, en
-  de bundel van het voorbeelddeck zonder server en zonder netwerk.
+  draait: welke decks hij vindt, en wat `check`, `pdf` en `bundle` schrijven en wanneer ze weigeren.
+- `bundle.test.mjs`: de bundel van het voorbeelddeck zonder server en zonder netwerk, met de
+  sprekersweergave die over `file://` gelijk blijft met het deck.
 - `release.test.mjs` en `layouts.test.mjs`: de scripts van een release, en wat elke indeling naast
   `src/layouts.js` heeft.
 
 Een deck in een test is een string (`deck()` en `slide()` in `test/helpers.mjs`), nooit een
-`.html`-bestand in de repo: `npm run check` neemt elk deck dat het vindt. Een melding vergelijk je
+`.html`-bestand in de repo: `npm run check` neemt elk deck dat het vindt. Wat een engine niet kan
+nabootsen (forced colors in WebKit), slaat de test daar over met de reden erbij. Een melding vergelijk je
 als hele lijst, zodat ook een tweede melding voor dezelfde oorzaak opvalt. Een fout die je vindt
 maar niet meteen oplost, leg je vast als test met `todo`: hij draait mee en houdt CI niet tegen.
 
