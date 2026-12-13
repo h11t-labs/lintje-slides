@@ -11,12 +11,12 @@ meldt wat erboven gaat. Dit bestand komt uit `src/layouts.js`.
 | `photo-closing-block` | De laatste dia, als spiegel van de titeldia. (met embleem, zonder voet) | `photo`: `<img>` met alt<br>`text`: tekst; ≤ 20 woorden<br>`contact`: tekst; naam en e-mailadres, elk een `<p>`, ≤ 16 woorden<br>`payoff` (mag weg): label, één regel; de pay-off van de organisatie, ≤ 12 woorden |
 | `photo-closing-panel` | De laatste dia, rustiger: een wit paneel op de foto. (met embleem, zonder voet) | `photo`: `<img>` met alt<br>`text`: tekst; ≤ 20 woorden<br>`contact`: tekst; naam en e-mailadres, elk een `<p>`, ≤ 16 woorden<br>`payoff` (mag weg): label, één regel; de pay-off van de organisatie, ≤ 12 woorden |
 | `blue-closing` | De laatste dia zonder foto, als spiegel van `blue-title`. (met embleem, zonder voet) | `text`: tekst; ≤ 20 woorden<br>`contact`: tekst; naam en e-mailadres, elk een `<p>`, ≤ 16 woorden<br>`payoff` (mag weg): label, één regel; de pay-off van de organisatie, ≤ 12 woorden |
-| `blue-closing-photo-strip` | De laatste dia met drie foto’s uit de presentatie. (met embleem, zonder voet) | `contact`: tekst; naam en e-mailadres, elk een `<p>`, ≤ 16 woorden<br>`text`: tekst; ≤ 24 woorden<br>`photos`: 3 foto’s (`<figure>`)<br>`payoff` (mag weg): label, één regel; de pay-off van de organisatie, ≤ 12 woorden |
+| `blue-closing-photo-strip` | De laatste dia met drie foto’s uit de presentatie. (met embleem, zonder voet) | `contact`: tekst; naam en e-mailadres, elk een `<p>`, ≤ 16 woorden<br>`text`: tekst; ≤ 24 woorden<br>`photos`: 3 foto’s (elk een `<figure>`, een bijschrift op één regel)<br>`payoff` (mag weg): label, één regel; de pay-off van de organisatie, ≤ 12 woorden |
 | `photo-divider` | Het begin van een hoofdstuk, met een foto. | `photo`: `<img>` met alt<br>`number`: label, één regel; één woord<br>`label` (mag weg): label, één regel; ≤ 2 woorden<br>`text` (mag weg): tekst; ≤ 24 woorden |
 | `photo-panel` | Eén boodschap op een foto die het verhaal draagt. | `photo`: `<img>` met alt<br>`text` (mag weg): tekst; ≤ 24 woorden |
 | `photo-quote` | Een citaat op een foto. De titel is onzichtbaar en telt voor het overzicht en de schermlezer. | `photo`: `<img>` met alt<br>`quote`: tekst; ≤ 40 woorden<br>`source`: label, één regel; ≤ 12 woorden |
 | `photo-statement` | Een stelling op een foto, om de zaal te laten reageren. | `photo`: `<img>` met alt<br>`label` (mag weg): label, één regel; ≤ 2 woorden |
-| `photo-wall` | Vier foto’s die samen een plek of een werkveld laten zien. | `photos`: 4 foto’s (`<figure>`) |
+| `photo-wall` | Vier foto’s die samen een plek of een werkveld laten zien. | `photos`: 4 foto’s (elk een `<figure>`, een bijschrift op één regel) |
 | `plain-agenda` | De agenda: drie tot vijf onderdelen, met wat de zaal na afloop weet. | `topics`: tekst; `<ol>`, elk onderdeel een `<li>` met `<h3>` en `<p>`, ≤ 60 woorden<br>`aside` (mag weg): tekst; `<h3>` en `<p>`, ≤ 16 woorden |
 | `plain-divider` | Het begin van een hoofdstuk, zonder foto: een groot nummer. | `number`: label, één regel; één woord<br>`label` (mag weg): label, één regel; ≤ 3 woorden<br>`text` (mag weg): tekst; ≤ 24 woorden |
 | `plain-three-cards` | Drie gelijkwaardige punten, elk met een kop en een zin. | `cards`: tekst; `<ul>`, elk een `<li>` met `<h3>` en `<p>`, ≤ 60 woorden |
@@ -37,5 +37,5 @@ meldt wat erboven gaat. Dit bestand komt uit `src/layouts.js`.
 | `blue-summary` | Wat de zaal onthoudt: drie zinnen, aan het eind. | `points`: tekst; `<ol>` met drie `<li>`, ≤ 45 woorden |
 | `half-photo-right` | Tekst met een foto ernaast, op het lichte vlak. | `photo`: `<img>` met alt<br>`text`: tekst; een `<p>` en een `<ul>`, ≤ 60 woorden |
 | `half-photo-left` | Tekst met een foto ervoor, op de witte pagina. | `photo`: `<img>` met alt<br>`text`: tekst; een `<p>` en een `<ul>`, ≤ 60 woorden |
-| `half-two-photos` | Tekst met twee foto’s, elk met een bijschrift. | `photos`: 2 foto’s (`<figure>`)<br>`text`: tekst; een `<p>` en een `<ul>`, ≤ 60 woorden |
+| `half-two-photos` | Tekst met twee foto’s, elk met een bijschrift. | `photos`: 2 foto’s (elk een `<figure>`, een bijschrift op één regel)<br>`text`: tekst; een `<p>` en een `<ul>`, ≤ 60 woorden |
 | `half-key-figure` | Eén getal dat telt, met een foto. | `photo`: `<img>` met alt<br>`figure`: tekst; `<strong>` (het getal), `<h3>` en `<p>`, ≤ 30 woorden |
