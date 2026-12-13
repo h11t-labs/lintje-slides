@@ -186,6 +186,19 @@ describe('the check of a slide', () => {
   }
 })
 
+// Whoever meets a finding looks it up in the skill: each one matches a row of its table, where …
+// stands for anything.
+it('has every finding in the table of the skill', async () => {
+  const skill = await readFile(new URL('../skills/lintje-slides/SKILL.md', import.meta.url), 'utf8')
+  const table = skill.slice(skill.indexOf('## Meldingen'), skill.indexOf('## Presenteren'))
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const rows = [...table.matchAll(/^\| (.+?) \| .+ \|$/gm)].flatMap(([, cell]) =>
+    [...cell.matchAll(/`([^`]+)`/g)].map(([, code]) => new RegExp(code.split('…').map(escape).join('.*'))),
+  )
+  const messages = [...new Set(CASES.flatMap(([, , expected]) => expected))]
+  assert.deepEqual(messages.filter((message) => !rows.some((row) => row.test(message))), [])
+})
+
 // Lintje's own list of kinds, so that a kind it adds needs a row above.
 it('has a chart of the wrong shape for every kind of chart in Lintje', async () => {
   const types = await readFile(new URL('../node_modules/lintje/dist-elements/types/components/shared/charts/shared/types.d.ts', import.meta.url), 'utf8')

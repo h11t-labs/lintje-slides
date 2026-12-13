@@ -127,12 +127,10 @@ De pdf heeft een pagina per dia, de titel van het deck, een structuur met de taa
 een bladwijzer per dia. Dat maakt hem leesbaar voor een screenreader, maar het is
 geen PDF/UA en niet met PAC of veraPDF gecontroleerd.
 
-De controle meldt een pagina zonder dia's, een deck zonder taal (`lang` op `<html>`), een onbekend
-thema, een onbekende indeling of veld, een `data-controls` dat geen plek is, een ontbrekend veld,
-te veel woorden of punten, een foto zonder alt-tekst of zonder `<figure>` op een beeldwand,
-opmaak in de inhoud of op de dia, een tabel zonder `<caption>` of `scope`, een grafiek met een
-verkeerde vorm, zonder `description`, met een kleurcode of van een soort die niet op een dia past,
-een label, bijschrift of voet op twee regels, en tekst die niet in zijn vak past. Een deck met
+De controle meldt wat niet bij de indeling past (de vorm van de dia, de velden, de woorden en het
+aantal punten), wat een foto, grafiek of tabel mist, opmaak in de inhoud, en tekst die niet in zijn
+vak past. Elke melding staat met wat je eraan doet in de tabel
+[Meldingen](skills/lintje-slides/SKILL.md#meldingen) van de skill. Een deck met
 meldingen krijgt geen pdf en geen bundel, maar wel zijn beelden en zijn overzicht: die zijn om
 naar te kijken. Het overzicht is dat van het deck (toets O), als één png met elke dia genummerd en
 scherp genoeg om de titels te lezen: de volgorde en de afwisseling van de ondergronden in één
