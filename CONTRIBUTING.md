@@ -18,6 +18,13 @@ pakket hoort, voor wie een presentatie maakt.
 - **Een nieuwe indeling** komt in `src/layouts.js` en `src/slides.css`, en één keer gevuld in
   `examples/begrijpelijke-brieven.html`. `npm run catalog` zet hem in de catalogus van
   de skill, en de skill zegt wanneer je hem kiest.
+- **CSS volgt BEM voor de eigen blokken van slides**: `slide`, `slides-nav`, `slides-presenter`,
+  met `__element`; een toestand is een `is-*`-klasse (`.slide.is-current`, `.is-error` op een
+  veld met een melding) en de plek van de balk het attribuut `data-side` op `.slides-nav`. De drie
+  standen van de pagina, `slides-overview`, `slides-speaking` en `slides-pdf`, staan als klasse op
+  `<html>`: ze veranderen de hele pagina, ook `<html>` en `<body>` zelf (hoogte, scrollen, de
+  kolommen van het overzicht), en `cli/pdf.mjs` en `cli/sheet.mjs` zetten of lezen ze van buiten.
+  Ze zijn intern, geen contract.
 - **De markup is het contract.** Een indeling, een veld, een attribuut of een URL-parameter
   hernoemen of weghalen is een brekende wijziging.
 
