@@ -10,20 +10,32 @@ on:
   workflow_call:
 
 jobs:
-  check:
+  # The supported Node versions side by side, each with Chromium; one also runs the deck and the
+  # bundle in WebKit, the engine of Safari, where a bundle opens with a double click on a Mac.
+  test:
+    name: Node ${{ matrix.node }}${{ matrix.webkit && ' and WebKit' || '' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+        include:
+          - node: 24
+            webkit: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium ${{ matrix.webkit && 'webkit' || '' }}
       - run: npm run check
       - run: npm run check -- --dark
       - run: npm test
+      - if: matrix.webkit
+        run: npm run test:webkit
       - name: The catalogue matches src/layouts.js
         run: npm run catalog && git diff --exit-code skills/lintje-slides/layouts.md
       - name: The package holds what a deck loads
@@ -35,3 +47,12 @@ jobs:
             const missing = needed.filter((f) => !files.includes(f))
             if (missing.length) throw new Error('missing from the package: ' + missing.join(', '))
           "
+
+  # One result under the name branch protection asks for, whatever the matrix holds.
+  check:
+    needs: test
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.test.result }}" = success
