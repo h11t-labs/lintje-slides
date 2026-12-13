@@ -64,7 +64,9 @@ Een dia ziet er zo uit:
 </section>
 ```
 
-De voet, het embleem, de nummers en de opsommingstekens zet `slides.js` erbij.
+De voet, het embleem, de nummers en de opsommingstekens zet `slides.js` erbij. Het voorbeeld zet
+`data-style-version="new"` op `<html>`: dat is de nieuwe Rijkshuisstijl. Zonder tekent Lintje de
+eerdere huisstijl, die tot Lintje 1.0.0 de standaard is.
 
 ## Met een AI-assistent
 

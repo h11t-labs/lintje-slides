@@ -77,6 +77,11 @@ hij niet.
 - **`data-controls`** op `<body>` zet de balk met knoppen op een andere plek dan onder: `top`,
   `left` of `right`. Laat het weg, tenzij de spreker erom vraagt; `?controls=left` achter de URL
   doet hetzelfde voor één keer. Zonder marge aan die kant staat de balk toch onderaan in de voet.
+- **`data-style-version="new"`** op `<html>` tekent de nieuwe Rijkshuisstijl. Zonder tekent Lintje
+  de eerdere huisstijl, tot Lintje 1.0.0 de standaard, met andere hoeken en een ander blauw: laat
+  het staan.
+- **`data-mode="light"`** is de beginstand van het deck; `?mode=dark` achter de URL en de toets D
+  wisselen naar donker. Zet `dark` alleen als het deck voor een donkere zaal is.
 - **`lang="nl"`** op `<html>` is de taal van het deck, voor een screenreader en de pdf; de
   controle meldt een deck zonder.
 - **`data-chapter`** op de eerste dia van een hoofdstuk zet het hoofdstuk in de voet, tot een dia
