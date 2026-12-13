@@ -106,16 +106,19 @@ de bundel. Een favicon gaat erin; een andere `<link>` dan een stylesheet (precon
 valt weg. Staat er nog iets buiten de bundel, of ontbreekt een bestand, dan meldt de opdracht dat
 en schrijft hij geen bundel. Daarna opent hij de bundel zelf, van de schijf en zonder netwerk:
 laadt die dan nog iets, of geeft hij een fout of een melding, dan noemt hij wat misgaat en blijft
-er geen bundel staan. Hebben twee decks in het project dezelfde naam, dan
-krijgt hun bestand in `out/` de map erbij (`out/a-brieven.pdf`), ook als je er één draait; met
-alleen de naam kiest de opdracht er dan geen, geef het pad. Zonder pad nemen de opdrachten elk deck
-in de map en eronder: elk `.html`-bestand met een `<section>` met de class `slide`, buiten
-`node_modules/` en `out/`. Een andere server die de map van het project serveert, werkt ook;
-`lintje-slides serve` levert altijd de versie van Lintje die bij het pakket hoort. Hij luistert
-alleen op 127.0.0.1, antwoordt alleen aan `127.0.0.1` en `localhost`, en serveert geen
-puntbestanden (`.git`, `.env`) en geen symlink die de map uit wijst. Een deck dat niet binnen
-30 seconden laadt, bijvoorbeeld door een foto op een host die niet antwoordt, is een fout; de
-opdracht noemt wat nog openstond en gaat door met het volgende deck.
+er geen bundel staan.
+
+Zonder pad nemen de opdrachten elk deck in de map en eronder: elk `.html`-bestand met een
+`<section>` met de class `slide`, buiten `node_modules/` en `out/`. Hebben twee decks in het
+project dezelfde naam, dan krijgt hun bestand in `out/` de map erbij (`out/a-brieven.pdf`), ook als
+je er één draait; met alleen de naam kiest de opdracht er dan geen, geef het pad. Een deck dat niet
+binnen 30 seconden laadt, bijvoorbeeld door een foto op een host die niet antwoordt, is een fout;
+de opdracht noemt wat nog openstond en gaat door met het volgende deck.
+
+Een andere server die de map van het project serveert, werkt ook; `lintje-slides serve` levert
+altijd de versie van Lintje die bij het pakket hoort. Hij luistert alleen op 127.0.0.1, antwoordt
+alleen aan `127.0.0.1` en `localhost`, en serveert geen puntbestanden (`.git`, `.env`) en geen
+symlink die de map uit wijst.
 
 De pdf heeft een pagina per dia, de titel van het deck, een structuur met de taal van het deck en
 een bladwijzer per dia. Dat maakt hem leesbaar voor een screenreader, maar het is
