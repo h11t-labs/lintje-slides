@@ -170,8 +170,11 @@ function text(node) {
   return INLINE_TAGS.has(node.tagName) ? inner : ` ${inner} `
 }
 
+// Only a piece with a letter or a figure is a word: a dash between spaces is not.
 function words(element) {
-  return text(element).trim().split(/\s+/).filter(Boolean).length
+  return text(element)
+    .split(/\s+/)
+    .filter((piece) => /[\p{L}\p{N}]/u.test(piece)).length
 }
 
 /** Reports what a field has against its kind; false when its number of points is not the layout's. */

@@ -78,6 +78,7 @@ const CASES = [
   ['a field of the most words', slide('band-list', list({ intro: `<p data-field="intro">${words(24)}</p>` })), []],
   // Two blocks that stand against each other in the markup are still two words.
   ['a field past its words, without white space between its points', slide('band-list', `<p data-field="intro">Een zin.</p><ul data-field="points"><li>${words(17)}</li><li>${words(17)}</li><li>${words(17)}</li></ul>`), ['veld "points": hoogstens 50 woorden, nu 51']],
+  ['a dash between spaces, which is no word', slide('band-list', list({ intro: `<p data-field="intro">${words(12)} – ${words(12)}</p>` })), []],
   ['a word in two parts', slide('band-list', list({ intro: `<p data-field="intro">${words(23)} on<strong>geveer</strong></p>` })), []],
   ['a field past its words that still fits', slide('band-list', list({ intro: `<p data-field="intro">${words(25)}</p>` })), ['veld "intro": hoogstens 24 woorden, nu 25']],
   // One cause, one finding: the words and the box of a field come together.
