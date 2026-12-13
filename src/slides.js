@@ -484,6 +484,7 @@ function checkSlide(slide) {
     for (const owner of suspects) if (!troubled(short.get(owner))) byTitle.add(owner)
   }
   // A big figure in a row that gives way to the text below: what counts is whether it touches that text.
+  let titleSaid = false
   for (const [field, spec] of Object.entries(layout.fields)) {
     const element = spec.glyph && slide.querySelector(`:scope > [data-field="${field}"]`)
     if (!element || unmeasured.has(element)) continue
@@ -494,7 +495,12 @@ function checkSlide(slide) {
       return box.left < ink.right && box.right > ink.left && box.top < ink.bottom - 1 && box.bottom > ink.top
     })
     const names = touched.map((other) => (other === title ? 'de titel' : `veld "${other.dataset.field}"`))
-    if (touched.length) report(`veld "${field}" raakt ${and(names)}: maak de titel of de tekst korter`, element, ...touched)
+    // A title past its words that pushes the text into the number is that one finding.
+    const long = title && over.get(title)
+    if (touched.length && long) titleSaid = true
+    if (touched.length) {
+      report(`${long ? `de titel heeft hoogstens ${long[1]} woorden, nu ${long[0]}: ` : ''}veld "${field}" raakt ${and(names)}: maak de titel${long ? '' : ' of de tekst'} korter`, element, ...touched)
+    }
     else if (ink.top < frame.top - 1 || ink.right > frame.right - 24 * scale + 1) report(`veld "${field}" past niet: maak het korter`, element)
   }
   // What to do about a field that does not fit, by what it holds.
@@ -522,11 +528,13 @@ function checkSlide(slide) {
       const many = state.captions.length > 1
       report(`${many ? `${state.captions.length} bijschriften` : 'een bijschrift'} in "${owner.dataset.field}" ${many ? 'zijn' : 'is'} langer dan één regel: maak ${many ? 'ze' : 'het'} korter`, ...state.captions)
     } else {
-      if (excess && isTitle) long = { message: `de titel heeft hoogstens ${excess[1]} woorden, nu ${excess[0]}`, owner }
-      else if (excess) report(`${label}: hoogstens ${excess[1]} woorden, nu ${excess[0]}`, owner)
       const cause = isTitle || byTitle.has(owner) ? 'title' : 'own'
+      // A field past its words that runs off the slide by itself: its words are why, in the same finding.
+      const ownWords = excess && !isTitle && state.off && cause === 'own'
+      if (excess && isTitle) long = { message: `de titel heeft hoogstens ${excess[1]} woorden, nu ${excess[0]}`, owner }
+      else if (excess && !ownWords) report(`${label}: hoogstens ${excess[1]} woorden, nu ${excess[0]}`, owner)
       if (state.off && owner === long?.owner) continue
-      if (state.off) pushed.push({ name: label, elements: [owner], cause, kind })
+      if (state.off) pushed.push({ name: ownWords ? `${label} (${count})` : label, elements: [owner], cause, kind })
       else if (state.offPoints.length) pushed.push({ name: points(state.offPoints, '', '').trim(), elements: state.offPoints, many: state.offPoints.length > 1, cause, kind })
     }
   }
@@ -542,7 +550,7 @@ function checkSlide(slide) {
   // Everything the title pushes past the frame stands in one finding, with its words if it has too many.
   const pushedByTitle = pushed.filter(({ cause }) => cause === 'title')
   if (pushedByTitle.length) fall(pushedByTitle, long ? '' : ': maak de titel korter', long ? `${long.message}: ` : '', long?.owner)
-  else if (long) report(long.message, long.owner)
+  else if (long && !titleSaid) report(long.message, long.owner)
   // The rest stands where the layout puts it, and is too long itself; a photo there is pushed by that text.
   const itself = pushed.filter(({ cause }) => cause === 'own')
   const text = itself.filter(({ kind }) => kind !== 'photo' && kind !== 'photos')

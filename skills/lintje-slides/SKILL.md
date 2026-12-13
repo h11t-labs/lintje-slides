@@ -252,7 +252,7 @@ controle meldt ze.
 | `3 punten in "…" passen niet: maak de tekst korter` | Hetzelfde, voor de punten in dat veld die te lang zijn. |
 | `veld "…": hoogstens … woorden, nu …` | De tekst past nog, maar is langer dan de indeling toelaat: schrap woorden. |
 | `… vallen van de dia: maak de titel korter` | De titel duwt de genoemde velden en punten weg, ook een foto: met een korte titel passen ze weer. |
-| `… vallen van de dia: maak de tekst korter` | De genoemde velden staan op hun plek, maar de tekst erin is te lang voor de dia: schrap woorden. |
+| `… vallen van de dia: maak de tekst korter` | De genoemde velden staan op hun plek, maar de tekst erin is te lang voor de dia: schrap woorden. Staat er `(40 woorden, hoogstens 30)` bij een veld, dan is dat veld de oorzaak. |
 | `de titel heeft hoogstens … woorden, nu …` | Kort de titel in; op de titeldia gaat de rest in de ondertitel. Met `: … vallen van de dia` erachter duwt de titel die velden weg: ze passen weer als de titel korter is. |
 | `de dia heeft één <h1> als titel, nu …` of `de titel is een <h1>, nu een <h2>` | Geef de dia precies één `<h1>`, direct in de `<section>`. |
 | `veld "…" is een <…>, nu …` | Zet in het veld het element dat de indeling vraagt: een `<img>` voor een foto, een `<lintje-chart>` voor een grafiek, een `<table>` voor een tabel. |
