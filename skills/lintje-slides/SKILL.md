@@ -175,7 +175,9 @@ Kies op wat de dia moet doen. De velden en de grenzen staan in [`layouts.md`](la
 - **In een tekstveld** staan `<p>`, `<ul>`/`<ol>` met `<li>`, `<h3>`, `<h4>`, `<strong>`, `<em>`,
   `<a>`, `<br>` en `<mark>`; `layouts.md` zegt per veld welke. Een `<ul>` krijgt vierkante opsommingstekens, een
   `<ol>` genummerde blokjes; een lijst één niveau dieper mag, in een `<li>`.
-- **Een foto** is een `<img>` met een alt-tekst die zegt wat erop staat. Zet de bestanden naast
+- **Een foto** is een `<img>` met een alt-tekst die zegt wat erop staat. Geeft een foto alleen
+  sfeer en zegt hij niets wat de dia nodig heeft, dan krijgt hij `alt=""`: een screenreader slaat
+  hem over. Twijfel je, beschrijf hem; een foto zonder `alt` meldt de controle. Zet de bestanden naast
   het deck (`decks/photos/`) en verwijs er relatief naar (`src="photos/plein.jpg"`).
 - **Een grafiek** is een `<lintje-chart>` met zijn data als JSON erin, met een `description` die
   de cijfers in woorden zegt. Een variabele krijgt een kleur bij naam (`"sky-blue"`,
@@ -302,7 +304,7 @@ veld, een getal of een pad.
 
 | melding | wat je doet |
 |---|---|
-| `de foto heeft een alt-tekst, nu geen` | Beschrijf wat er op de foto staat. |
+| `de foto heeft een alt-tekst, nu geen` | Beschrijf wat er op de foto staat, of zet `alt=""` als de foto alleen sfeer geeft. |
 | `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet de plaatshouder op zijn plek. |
 | `data-focus="…" is geen plek` | Schrijf de plek in procenten, eerst van links en dan van boven: `data-focus="60 30"`. |
 | `elke foto staat in een eigen <figure>, nu …` | Zet elke `<img>` van het veld in een `<figure>`, met een `<figcaption>` als het bijschrift erbij hoort. |

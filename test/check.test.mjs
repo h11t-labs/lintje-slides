@@ -75,7 +75,10 @@ const CASES = [
   ['a photo with a focus past 100', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="50 120"`))), ['veld "photo": data-focus="50 120" is geen plek; schrijf één of twee getallen van 0 tot 100, zoals "60 30"']],
   ['a photo in a <div>', slide('photo-panel', panel(`<div data-field="photo"><img src="${PHOTO}" alt="Een foto" /></div>`)), ['veld "photo" is een <img>, nu een <div>']],
   ['a photo without alt', slide('photo-panel', panel(img(`src="${PHOTO}"`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
-  ['a photo with an empty alt', slide('photo-panel', panel(img(`src="${PHOTO}" alt=" "`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
+  ['a photo with an alt of only a space', slide('photo-panel', panel(img(`src="${PHOTO}" alt=" "`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
+  // An empty alt is how a photo that only sets the mood says so.
+  ['a photo with an empty alt', slide('photo-panel', panel(img(`src="${PHOTO}" alt=""`))), []],
+  ['photos of a wall with an empty alt', slide('photo-wall', `<div data-field="photos">${`<figure><img src="${PHOTO}" alt="" /></figure>`.repeat(4)}</div>`), []],
   ['a photo that does not load', slide('photo-panel', panel(img('src="/bestaat-niet.jpg" alt="Een foto"'))), ['veld "photo": de foto /bestaat-niet.jpg laadt niet']],
   ['the photos of a wall', slide('photo-wall', wall(4)), []],
   ['a photo of a wall without its figure', slide('photo-wall', `<div data-field="photos">${`<figure><img src="${PHOTO}" alt="Een foto" /></figure>`.repeat(3)}<img src="${PHOTO}" alt="Een foto" /></div>`), ['veld "photos": elke foto staat in een eigen <figure>, nu 1 niet']],

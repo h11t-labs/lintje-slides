@@ -319,7 +319,9 @@ function similar(a, b) {
 }
 
 function checkImage(img, where, report) {
-  if (!img.getAttribute('alt')?.trim()) report(`${where}: de foto heeft een alt-tekst, nu geen`)
+  // alt="" marks a photo that only sets the mood; a missing alt is one forgotten.
+  const alt = img.getAttribute('alt')
+  if (alt === null || (alt !== '' && !alt.trim())) report(`${where}: de foto heeft een alt-tekst, nu geen`)
   if (img.hasAttribute('data-focus') && !focusOf(img)) report(`${where}: data-focus="${img.dataset.focus}" is geen plek; schrijf één of twee getallen van 0 tot 100, zoals "60 30"`)
   if (img.complete && img.naturalWidth === 0) report(`${where}: de foto ${img.getAttribute('src')} laadt niet`)
 }
