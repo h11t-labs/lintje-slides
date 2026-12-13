@@ -245,11 +245,14 @@ Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij l
 | `veld "…": hoogstens … woorden, nu …` | De tekst past nog, maar is langer dan de indeling toelaat: schrap woorden. |
 | `… vallen van de dia: de titel of de tekst erboven is te lang` | De genoemde velden en punten zijn weggeduwd, ook een foto: maak de titel of het tekstveld erboven korter. Op de titeldia is het bijna altijd de titel. |
 | `de titel heeft hoogstens … woorden, nu …` | Kort de titel in; op de titeldia gaat de rest in de ondertitel. Met `: … vallen van de dia` erachter duwt de titel die velden weg: ze passen weer als de titel korter is. |
+| `de dia heeft één <h1> als titel, nu …` | Geef de dia precies één `<h1>`, direct in de `<section>`. |
+| `veld "…" is een <…>, nu …` | Zet in het veld het element dat de indeling vraagt: een `<img>` voor een foto, een `<lintje-chart>` voor een grafiek, een `<table>` voor een tabel. |
+| `de tabel heeft een <caption>, nu geen` | Zet boven de rijen een `<caption>` die zegt wat de tabel laat zien. |
 | `veld "…" ontbreekt` | Voeg het veld toe; `layouts.md` zegt wat erin hoort. |
 | `"…" is geen veld van …` | De melding noemt de velden die wel bestaan. |
 | `heeft 3 punten, nu 4` | Neem het aantal punten dat de indeling heeft, of kies een andere. Of de punten passen, meet de controle pas als het aantal klopt. |
 | `<… style>` of `<… class>` | Haal de opmaak weg; wat de dia anders moet laten zien, is een andere indeling. |
-| `de foto heeft een alt-tekst` | Beschrijf wat er op de foto staat. |
+| `de foto heeft een alt-tekst, nu geen` | Beschrijf wat er op de foto staat. |
 | `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet het grijze vlak op zijn plek. |
 | `data-controls="…" bestaat niet` | Neem `bottom`, `top`, `left` of `right`, of haal het attribuut weg. |
 | `het deck heeft geen taal` | Zet `lang="nl"` op `<html>`, zoals in het sjabloon. |

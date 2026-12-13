@@ -23,8 +23,8 @@ const CASES = [
   ['no layout', '<section class="slide"><h1>Titel</h1></section>', ['de dia heeft geen data-layout']],
   ['a layout that does not exist', slide('band-lijst', list()), ['onbekende indeling "band-lijst"']],
 
-  ['no title', `<section class="slide" data-layout="band-list">${list()}</section>`, ['de dia heeft precies één <h1> als titel']],
-  ['two titles', slide('band-list', `<h1>Een</h1><h1>Twee</h1>${list()}`), ['de dia heeft precies één <h1> als titel']],
+  ['no title', `<section class="slide" data-layout="band-list">${list()}</section>`, ['de dia heeft één <h1> als titel, nu geen']],
+  ['two titles', slide('band-list', `<h1>Een</h1><h1>Twee</h1>${list()}`), ['de dia heeft één <h1> als titel, nu 2']],
   ['an empty title', slide('band-list', `<h1> </h1>${list()}`), ['de titel is leeg']],
   ['a title of the most words', slide('band-list', `<h1>${words(16)}</h1>${list()}`), []],
   ['a title past its words', slide('band-list', `<h1>${words(17)}</h1>${list()}`), ['de titel heeft hoogstens 16 woorden, nu 17']],
@@ -39,9 +39,9 @@ const CASES = [
 
   ['a photo', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto"`))), []],
   ['a photo with a focus', slide('photo-panel', panel(img(`src="${PHOTO}" alt="Een foto" data-focus="30 40"`))), []],
-  ['a photo that is no <img>', slide('photo-panel', panel('<div data-field="photo"></div>')), ['veld "photo" is een <img>']],
-  ['a photo without alt', slide('photo-panel', panel(img(`src="${PHOTO}"`))), ['veld "photo": de foto heeft een alt-tekst']],
-  ['a photo with an empty alt', slide('photo-panel', panel(img(`src="${PHOTO}" alt=" "`))), ['veld "photo": de foto heeft een alt-tekst']],
+  ['a photo that is no <img>', slide('photo-panel', panel('<div data-field="photo"></div>')), ['veld "photo" is een <img>, nu een <div>']],
+  ['a photo without alt', slide('photo-panel', panel(img(`src="${PHOTO}"`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
+  ['a photo with an empty alt', slide('photo-panel', panel(img(`src="${PHOTO}" alt=" "`))), ['veld "photo": de foto heeft een alt-tekst, nu geen']],
   ['a photo that does not load', slide('photo-panel', panel(img('src="/bestaat-niet.jpg" alt="Een foto"'))), ['veld "photo": de foto /bestaat-niet.jpg laadt niet']],
   ['the photos of a wall', slide('photo-wall', wall(4)), []],
   ['a photo too few', slide('photo-wall', wall(3)), [`veld "photos" heeft 4 foto's, nu 3`]],
@@ -49,7 +49,7 @@ const CASES = [
   ['a chapter on blue, without a photo', slide('blue-divider', '<span data-field="number">1</span><h1>Een hoofdstuk</h1>'), []],
   ['a closing without a photo', slide('blue-closing', '<h1>Bedankt</h1><p data-field="text">Een zin.</p><div data-field="contact"><p>Een naam</p></div>'), []],
 
-  ['a chart field without a chart', slide('band-chart', '<div data-field="chart"><p>Een zin.</p></div>'), ['veld "chart" is een <lintje-chart>']],
+  ['a chart field without a chart', slide('band-chart', '<div data-field="chart"><p>Een zin.</p></div>'), ['veld "chart" is een <lintje-chart>, nu geen']],
   ['a chart of its shape', slide('band-chart', chart({ kind: 'dumbbell', fromLabel: '2025', toLabel: '2026', rows: [{ label: 'Noord', from: 210, to: 130 }] })), []],
   ['a chart whose JSON does not parse', slide('band-chart', chart('{ "chart": { "kind": "bar", }')), ['veld "chart": de JSON is ongeldig']],
   ['a chart without its chart', slide('band-chart', chart('{ "description": "Een grafiek" }')), ['veld "chart": de JSON heeft geen "chart"']],
@@ -62,8 +62,8 @@ const CASES = [
   ['a chart without a list and a number', slide('band-chart', chart({ kind: 'radar', series: [] })), ['veld "chart": radar heeft een lijst in "axes" en een getal in "max"']],
   ['a chart without two numbers', slide('band-chart', chart({ kind: 'target-progress', rows: [{ label: 'Noord' }, { label: 'Oost', value: '84' }] })), ['veld "chart": target-progress heeft getallen in "rows[0].value" en "rows[1].value"']],
   ['a table of the most rows', slide('band-table', table(6)), []],
-  ['a table field without a table', slide('band-table', '<div data-field="table"><p>Een zin.</p></div>'), ['veld "table" is een <table>']],
-  ['a table without a caption', slide('band-table', table(3, '')), ['veld "table": de tabel heeft een <caption>']],
+  ['a table field without a table', slide('band-table', '<div data-field="table"><p>Een zin.</p></div>'), ['veld "table" is een <table>, nu geen']],
+  ['a table without a caption', slide('band-table', table(3, '')), ['veld "table": de tabel heeft een <caption>, nu geen']],
   ['a table past its rows', slide('band-table', table(7)), ['veld "table": hoogstens 6 rijen, nu 7']],
 
   ['a tag that is no text', slide('band-list', list({ intro: '<p data-field="intro">Een <u>zin</u>.</p>' })), ['veld "intro": <u> hoort niet in tekst']],

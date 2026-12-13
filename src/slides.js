@@ -182,7 +182,7 @@ function checkField(name, field, element, report) {
   const where = `veld "${name}"`
   const lists = element.matches('ul, ol') ? [element] : [...element.querySelectorAll(':scope > ul, :scope > ol')]
   if (field.kind === 'photo') {
-    if (!element.matches('img')) report(`${where} is een <img>`)
+    if (!element.matches('img')) report(`${where} is een <img>, nu een <${element.tagName.toLowerCase()}>`)
     else checkImage(element, where, report)
   } else if (field.kind === 'photos') {
     const images = [...element.querySelectorAll('img')]
@@ -190,13 +190,13 @@ function checkField(name, field, element, report) {
     images.forEach((img) => checkImage(img, where, report))
   } else if (field.kind === 'chart') {
     const chart = element.matches('lintje-chart') ? element : element.querySelector('lintje-chart')
-    if (!chart) report(`${where} is een <lintje-chart>`)
+    if (!chart) report(`${where} is een <lintje-chart>, nu geen`)
     else if (chartProblems.has(chart)) report(`${where}: ${chartProblems.get(chart)}`)
   } else if (field.kind === 'table') {
     const table = element.matches('table') ? element : element.querySelector('table')
-    if (!table) report(`${where} is een <table>`)
+    if (!table) report(`${where} is een <table>, nu geen`)
     else {
-      if (!table.querySelector('caption')?.textContent.trim()) report(`${where}: de tabel heeft een <caption>`)
+      if (!table.querySelector('caption')?.textContent.trim()) report(`${where}: de tabel heeft een <caption>, nu geen`)
       const rows = table.querySelectorAll('tbody tr').length
       if (field.items && rows > field.items[1]) report(`${where}: hoogstens ${field.items[1]} rijen, nu ${rows}`)
     }
@@ -217,7 +217,7 @@ function checkField(name, field, element, report) {
 }
 
 function checkImage(img, where, report) {
-  if (!img.getAttribute('alt')?.trim()) report(`${where}: de foto heeft een alt-tekst`)
+  if (!img.getAttribute('alt')?.trim()) report(`${where}: de foto heeft een alt-tekst, nu geen`)
   if (img.complete && img.naturalWidth === 0) report(`${where}: de foto ${img.getAttribute('src')} laadt niet`)
 }
 
@@ -240,7 +240,7 @@ function checkSlide(slide) {
     return findings
   }
   const titles = slide.querySelectorAll(':scope > h1')
-  if (titles.length !== 1) report('de dia heeft precies één <h1> als titel')
+  if (titles.length !== 1) report(`de dia heeft één <h1> als titel, nu ${titles.length || 'geen'}`)
   else if (!titles[0].textContent.trim()) report('de titel is leeg')
 
   // One cause, one finding: what the words, the box and the points of a field say comes together.
