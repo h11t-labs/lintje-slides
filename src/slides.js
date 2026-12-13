@@ -538,6 +538,7 @@ function openSpeaker() {
 
 let speaker
 if (presenting) {
+  await import('/node_modules/lintje/dist-elements/tag/button.js')
   root.classList.add('slides-speaking')
   speaker = document.createElement('div')
   speaker.className = 'slides-presenter'
