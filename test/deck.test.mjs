@@ -560,6 +560,24 @@ describe('a deck', () => {
       })
       assert.deepEqual(laid, { plane: ['""', 'none'], steps: [730, 1136], source: [120, 0] })
     })
+
+    it('the title of a wall of photos on the first photo, and the source of a chart right under it', async () => {
+      const figure = `<figure><img src="${PHOTO}" alt="Een foto" /></figure>`
+      const chart = { expandable: false, download: false, description: 'Twee staven', chart: { kind: 'bar', labels: ['A', 'B'], values: [1, 2], color: 'sky-blue' } }
+      const page = await theatre.open(
+        deck([
+          slide('photo-wall', `<h1>Waar onze brieven landen bij mensen thuis in het land</h1><div data-field="photos">${figure.repeat(4)}</div>`),
+          slide('band-chart', `<div data-field="chart"><lintje-chart><script type="application/json">${JSON.stringify(chart)}</script></lintje-chart></div><p data-field="source">Bron</p>`),
+        ]),
+      )
+      const gaps = await page.evaluate(() => {
+        document.documentElement.classList.add('slides-pdf')
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect()
+        return [box('[data-field="photos"] > figure').right - box('[data-layout="photo-wall"] > h1').right, box('[data-field="source"]').top - box('[data-field="chart"]').bottom]
+      })
+      assert.ok(gaps[0] > 0, `de titel loopt ${-gaps[0]} px over de tweede foto`)
+      assert.equal(Math.round(gaps[1]), 16)
+    })
   })
 
   describe('with a speaker’s view', () => {

@@ -571,8 +571,10 @@ body {
   border-top-right-radius: var(--slide-corner);
 }
 
+/* The panel stays on the first photo, its padding inside the width. */
 .slide[data-layout='photo-wall'] > h1 {
   grid-area: 3 / 3;
+  box-sizing: border-box;
   max-width: 560px;
   padding: var(--space-4) var(--space-6);
   background: var(--slide-card);
@@ -1253,9 +1255,13 @@ body {
   gap: var(--space-6);
 }
 
+/* The source right under the chart, however high Lintje draws it. */
+.slide[data-layout='band-chart'] {
+  grid-template-rows: 24px 176px 32px auto auto minmax(0, 1fr) 48px;
+}
+
 .slide[data-layout='band-chart'] > [data-field='chart'] {
   grid-area: 4 / 2;
-  align-self: start;
 }
 
 /* Lintje draws a chart at a screen's size; on a slide it reads across a room. A zoomed box's
@@ -1266,9 +1272,8 @@ body {
 }
 
 .slide[data-layout='band-chart'] > [data-field='source'] {
-  grid-area: 4 / 2;
-  align-self: end;
-  margin-bottom: var(--space-2);
+  grid-area: 5 / 2;
+  margin-top: var(--space-4);
   color: var(--slide-sub);
   font: var(--slide-text-foot);
 }
