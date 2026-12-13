@@ -133,7 +133,6 @@ if (document.querySelector('lintje-chart')) await import('/node_modules/lintje/d
 const params = new URLSearchParams(location.search)
 const deckMode = document.documentElement.dataset.mode
 if (params.get('mode') === 'dark' || params.get('mode') === 'light') document.documentElement.dataset.mode = params.get('mode')
-if (params.has('theme')) document.documentElement.dataset.theme = params.get('theme')
 
 const slides = [...document.querySelectorAll('.slide')]
 // The style and classes the author wrote on a slide and a photo with a focus: the deck adds its
@@ -157,6 +156,16 @@ const organisations = {
   landmacht: 'Koninklijke Landmacht',
   marine: 'Koninklijke Marine',
   luchtmacht: 'Koninklijke Luchtmacht',
+}
+// A theme from the URL counts only if it exists: another leaves the deck's own.
+if (Object.hasOwn(organisations, params.get('theme'))) document.documentElement.dataset.theme = params.get('theme')
+
+// A page without slides is no deck: it says so once, and stops before the controls, which need a slide.
+if (!slides.length) {
+  console.warn('@lintje/slides: geen <section class="slide"> op de pagina')
+  window.slidesCheck = () => [{ slide: 0, layout: '', message: 'geen <section class="slide"> gevonden: elke dia is een <section class="slide">' }]
+  document.documentElement.dataset.slidesReady = ''
+  await new Promise(() => {})
 }
 
 // --- Building ----------------------------------------------------------------------------------
@@ -568,6 +577,10 @@ export function check() {
   const controls = document.body.dataset.controls
   if (controls !== undefined && !SIDES.includes(controls)) {
     findings.unshift({ slide: 1, layout: slides[0]?.dataset.layout ?? '', message: `data-controls="${controls}" bestaat niet; wel: ${SIDES.join(', ')}`, elements: [] })
+  }
+  const theme = document.documentElement.dataset.theme
+  if (theme !== undefined && !Object.hasOwn(organisations, theme)) {
+    findings.unshift({ slide: 1, layout: slides[0].dataset.layout ?? '', message: `data-theme="${theme}" bestaat niet; wel: ${Object.keys(organisations).join(', ')}`, elements: [] })
   }
   // Without a language a screen reader reads the deck in its own, and a tagged pdf has none.
   if (!document.documentElement.lang.trim()) {

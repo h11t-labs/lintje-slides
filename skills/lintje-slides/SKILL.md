@@ -270,6 +270,7 @@ controle meldt ze.
 | `de foto … laadt niet` | Zet het bestand op het pad uit `src`, of zet het grijze vlak op zijn plek. |
 | `data-controls="…" bestaat niet` | Neem `bottom`, `top`, `left` of `right`, of haal het attribuut weg. |
 | `data-chapter="…" past niet in de voet` | Een nummer en één of twee woorden; zie [Het bestand](#het-bestand). Zonder hoofdstuk zegt `de <title> past niet in de voet` hetzelfde over de naam van het deck. |
+| `data-theme="…" bestaat niet` | Neem een thema uit [Het bestand](#het-bestand); zonder het goede thema staat er geen embleem en een ander blauw. |
 | `het deck heeft geen taal` | Zet `lang="nl"` op `<html>`, zoals in het sjabloon. |
 | `veld "chart": de JSON is ongeldig` | Zoek de fout in de JSON: vaak een komma te veel of te weinig, of een aanhalingsteken dat ontbreekt. |
 | `veld "chart": onbekende grafieksoort "…"` | Zet in `"kind"` een soort uit [Grafieken](#grafieken); zo ook bij `de grafiek heeft geen "kind"` en `de JSON heeft geen "chart"`. |
@@ -278,7 +279,9 @@ controle meldt ze.
 | `veld "chart": de grafiek heeft geen "description"` | Schrijf in `"description"` wat de grafiek laat zien, met de cijfers in woorden: dat leest een screenreader. |
 | `veld "chart": de kleur "…" in "…" is geen naam van Lintje` | Neem een kleur bij naam (`"sky-blue"`, `"dark-yellow"`, …), of `"var(--color-chart-secondary)"` voor het grijs van een vergelijking. |
 | `veld "chart": 2 reeksen zonder kleur (…)` | Geef elke reeks de kleur van haar variabele; een vergelijking krijgt het grijs, of `"comparison": true` bij een `line`. |
-| `fout in de pagina …` | Een fout die de controle niet bij een dia vindt; tussen haakjes staat de oorzaak. Staat er een grafiek in het deck, vergelijk dan zijn JSON met [Grafieken](#grafieken). |
+| `fout in de pagina …` | Een script op de pagina gooit een fout; tussen haakjes staat de oorzaak. Een deck heeft geen eigen scripts nodig: alleen de twee regels van het pakket in de `<head>`. |
+| `laadt niet als deck; … is er niet` | Het pad van een script klopt niet: neem de twee regels uit [Het bestand](#het-bestand) letterlijk over en draai de opdracht in de map van het project. Zonder pad erachter ontbreken de twee regels. |
+| `geen <section class="slide"> gevonden` | Elke dia is een `<section class="slide">`: kijk of de klasse goed gespeld is. |
 
 Eén oorzaak geeft één melding: wat de woorden, het vak en de punten van een veld zeggen, staat
 in één regel. In de browser zet `?check` achter de URL dezelfde meldingen op de dia zelf.

@@ -98,6 +98,12 @@ describe('a deck', () => {
       assert.equal(await page.locator('.slides-nav__mode').evaluate((button) => button.pressed), true)
     })
 
+    it('no theme from the URL that does not exist', async () => {
+      const page = await theatre.open(DECK, { query: '?theme=politie' })
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'rijksoverheid')
+      assert.equal(await page.locator('.slide__logo').getAttribute('name'), 'embleem-rijksoverheid')
+    })
+
     it('the slide', async () => {
       const page = await theatre.open(DECK, { hash: '#3' })
       await shows(page, 3)

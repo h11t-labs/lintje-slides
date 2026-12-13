@@ -231,6 +231,31 @@ describe('the check of the deck', () => {
     assert.deepEqual(await findings(page), ['dia 1: de <title> past niet in de voet: maak hem korter'])
   })
 
+  it('reports a theme that does not exist with its first slide', async () => {
+    const page = await theatre.open(deck([slide('band-list', list()), slide('band-list', list())]).replace('data-theme="rijksoverheid"', 'data-theme="politie"'))
+    assert.deepEqual(await findings(page), ['dia 1: data-theme="politie" bestaat niet; wel: rijksoverheid, marechaussee, defensie, landmacht, marine, luchtmacht'])
+  })
+
+  it('reports a side for the controls that does not exist with its first slide', async () => {
+    const page = await theatre.open(deck([slide('band-list', list())], { body: 'data-controls="midden"' }))
+    assert.deepEqual(await findings(page), ['dia 1: data-controls="midden" bestaat niet; wel: bottom, top, left, right'])
+  })
+
+  it('reports a page without slides', async () => {
+    const page = await theatre.open(deck([`<section class="dia" data-layout="band-list"><h1>Titel</h1>${list()}</section>`]))
+    assert.deepEqual(await page.evaluate(() => window.slidesCheck()), [{ slide: 0, layout: '', message: 'geen <section class="slide"> gevonden: elke dia is een <section class="slide">' }])
+  })
+
+  // In the console the entrances play: the check measures each slide where its entrance ends.
+  it('finds nothing in the example deck with its animations on', async () => {
+    const context = await theatre.browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'no-preference' })
+    const page = await context.newPage()
+    await page.goto(`${theatre.origin}/node_modules/@lintje/slides/examples/begrijpelijke-brieven.html`)
+    await page.waitForSelector('html[data-slides-ready]', { state: 'attached' })
+    assert.deepEqual(await findings(page), [])
+    await context.close()
+  })
+
   it('reports a page without a language with its first slide', async () => {
     const page = await theatre.open(deck([slide('band-list', list()), slide('band-list', list())]).replace(' lang="nl"', ''))
     assert.deepEqual(await findings(page), ['dia 1: het deck heeft geen taal: zet lang="nl" op <html>'])

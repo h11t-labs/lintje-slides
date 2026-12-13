@@ -160,6 +160,34 @@ describe('lintje-slides', () => {
       assert.equal(existsSync(join(folder.dir, 'out/fout-overzicht.png')), true)
     })
 
+    it('counts one slide as one, and names no layout a slide does not have', async () => {
+      const page = await project({ 'een.html': deck([slide('band-list', list())]), 'kaal.html': deck(['<section class="slide"><h1>Titel</h1></section>']) })
+      const { code, stdout } = await run(page.dir, 'check')
+      await page.remove()
+      assert.deepEqual([code, lines(stdout)], [1, ['een.html: 1 dia, in orde', 'kaal.html: 1 melding', '  dia 1: de dia heeft geen data-layout']])
+    })
+
+    it('fails a page without slides', async () => {
+      const page = await project({ 'leeg.html': deck([`<section class="dia" data-layout="band-list"><h1>Titel</h1>${list()}</section>`]) })
+      const { code, stdout } = await run(page.dir, 'check', 'leeg.html', '--images', '--sheet')
+      await page.remove()
+      assert.deepEqual([code, lines(stdout)], [1, ['leeg.html: 1 melding', '  geen <section class="slide"> gevonden: elke dia is een <section class="slide">']])
+    })
+
+    it('fails a page with an error in a script, and does not call it in order', async () => {
+      const page = await project({ 'kapot.html': GOOD.replace('</head>', '<script>throw new Error("stuk")</script></head>') })
+      const { code, stdout, stderr } = await run(page.dir, 'check')
+      await page.remove()
+      assert.deepEqual([code, stdout, lines(stderr)], [1, '', ['kapot.html: fout in de pagina (stuk)']])
+    })
+
+    it('names the script that does not come', { timeout: 30000 }, async () => {
+      const page = await project({ 'weg.html': GOOD.replace('src/slides.js', 'src/weg.js') })
+      const { code, stderr } = await run(page.dir, 'check')
+      await page.remove()
+      assert.deepEqual([code, lines(stderr)], [1, ['weg.html: laadt niet als deck; /node_modules/@lintje/slides/src/weg.js is er niet']])
+    })
+
     it('says so when a page does not load as a deck', { timeout: 30000 }, async () => {
       const page = await project({ 'los.html': '<!doctype html><title>Los</title><section class="slide"><h1>Titel</h1></section>' })
       const { code, stderr } = await run(page.dir, 'check')

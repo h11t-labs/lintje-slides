@@ -5,15 +5,17 @@ import { eachDeck, printFindings } from './browser.mjs'
 import { sheet as writeSheet } from './sheet.mjs'
 
 export function check(decks, { images = false, sheet = false, dark = false } = {}) {
-  return eachDeck(decks, { dark }, async ({ deck, name, page, findings }) => {
+  return eachDeck(decks, { dark }, async ({ deck, name, page, findings, broken }) => {
     const count = await page.locator('.slide').count()
     if (findings.length) {
       console.log(`${deck}: ${findings.length} ${findings.length === 1 ? 'melding' : 'meldingen'}`)
       printFindings(deck, findings)
-    } else {
-      console.log(`${deck}: ${count} dia's, in orde`)
+    } else if (!broken) {
+      // An error in the page is not in order, even if the check finds nothing.
+      console.log(`${deck}: ${count} ${count === 1 ? 'dia' : "dia's"}, in orde`)
     }
-    if (images) {
+    // A page without slides has nothing to picture.
+    if (images && count) {
       const dir = `out/${name}${dark ? '-dark' : ''}`
       await mkdir(dir, { recursive: true })
       await page.addStyleTag({ content: '.slides-nav { display: none }' })
@@ -24,7 +26,7 @@ export function check(decks, { images = false, sheet = false, dark = false } = {
       }
       console.log(`  beelden in ${dir}/`)
     }
-    if (sheet) console.log(`  overzicht in ${await writeSheet(page, name, { dark })}`)
+    if (sheet && count) console.log(`  overzicht in ${await writeSheet(page, name, { dark })}`)
     return findings.length === 0
   })
 }

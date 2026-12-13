@@ -25,24 +25,30 @@ export async function eachDeck(decks, { dark }, visit) {
     for (const deck of decks) {
       // Reduced motion: slides and charts stand at once, as the check and the PDF want them.
       const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })
+      let broken = false
       page.on('pageerror', (error) => {
-        failed = true
-        console.error(`${deck}: fout in de pagina, vaak de data van een grafiek die niet de vorm van zijn soort heeft (${error.message})`)
+        failed = broken = true
+        console.error(`${deck}: fout in de pagina (${error.message})`)
       })
       // What is still loading when the page times out: a photo on a host that does not answer.
       const open = new Set()
       page.on('request', (request) => open.add(request.url()))
       page.on('requestfinished', (request) => open.delete(request.url()))
       page.on('requestfailed', (request) => open.delete(request.url()))
+      // A script that does not come: the deck cannot start, whatever its <head> says.
+      const missing = []
+      page.on('response', (response) => response.status() >= 400 && response.request().resourceType() === 'script' && missing.push(new URL(response.url()).pathname))
       try {
         await page.goto(`http://127.0.0.1:${port}${urlOf(deck)}?mode=${dark ? 'dark' : 'light'}`, { waitUntil: 'networkidle' })
         const ready = await page.waitForSelector('html[data-slides-ready]', { timeout: 15000 }).catch(() => null)
         if (!ready) {
           failed = true
-          console.error(`${deck}: laadt niet als deck; staan de twee regels van @lintje/slides in de <head>?`)
+          // An error in the page has said why already.
+          if (missing.length) console.error(`${deck}: laadt niet als deck; ${missing.join(', ')} ${missing.length > 1 ? 'zijn' : 'is'} er niet`)
+          else if (!broken) console.error(`${deck}: laadt niet als deck; staan de twee regels van @lintje/slides in de <head>?`)
         } else {
           const findings = await page.evaluate(() => window.slidesCheck())
-          if ((await visit({ deck, name: names.get(deck), page, findings })) === false) failed = true
+          if ((await visit({ deck, name: names.get(deck), page, findings, broken })) === false) failed = true
         }
       } catch (error) {
         if (error.name !== 'TimeoutError') throw error
@@ -87,5 +93,6 @@ function installCommand() {
 }
 
 export function printFindings(deck, findings) {
-  for (const { slide, layout, message } of findings) console.log(`  dia ${slide} (${layout}): ${message}`)
+  // A finding of the page itself has no slide, and a slide without a layout no name.
+  for (const { slide, layout, message } of findings) console.log(`  ${slide ? `dia ${slide}${layout ? ` (${layout})` : ''}: ` : ''}${message}`)
 }
