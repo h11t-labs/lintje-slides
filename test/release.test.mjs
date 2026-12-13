@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { chmod, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, it } from 'node:test'
 import { IDENTITY, node, project, repo } from './helpers.mjs'
@@ -59,6 +59,11 @@ describe('npm run release', () => {
     )
     const { code, stdout } = await release('0.3.0')
     assert.equal(code, 0, stdout)
+    assert.equal(
+      stdout,
+      'Release 0.3.0 is committed on main. Get it onto main, then tag that commit:\n' +
+        `  git fetch origin && git tag v0.3.0 "$(git log origin/main -1 --format=%H -E --grep='^Release 0\\.3\\.0( |$)')" && git push origin v0.3.0\n`,
+    )
     const today = new Date().toISOString().slice(0, 10)
     assert.equal(
       await readFile(join(folder.dir, 'CHANGELOG.md'), 'utf8'),
@@ -80,6 +85,8 @@ describe('npm run release', () => {
     ['a version that is none', {}, 'v0.3', 2, /^usage: npm run release/],
     ['no version', {}, undefined, 2, /^usage: npm run release/],
     ['nothing to release', {}, '0.3.0', 1, /nothing to release/],
+    ['the version it has', { 'changes/14-een-indeling.md': '### Toegevoegd\n\n- Een indeling. (#14)\n' }, '0.2.0', 1, /^0\.2\.0 is not higher than 0\.2\.0, the version in package\.json\n$/],
+    ['a lower version', { 'changes/14-een-indeling.md': '### Toegevoegd\n\n- Een indeling. (#14)\n' }, '0.1.9', 1, /^0\.1\.9 is not higher than 0\.2\.0/],
     ['a change with a name that is not <number>-<title>.md', { 'changes/een-indeling.md': '### Toegevoegd\n\n- Een indeling.\n' }, '0.3.0', 1, /changes\/een-indeling\.md: the name is not <number>-<title>\.md/],
     ['a kind Keep a Changelog does not have', { 'changes/14-een-indeling.md': '### Nieuw\n\n- Een indeling. (#14)\n' }, '0.3.0', 1, /changes\/14-een-indeling\.md: "### Nieuw" is not one of/],
     ['a line before its kind', { 'changes/14-een-indeling.md': '- Een indeling. (#14)\n' }, '0.3.0', 1, /an entry comes before its "### <kind>" heading/],
@@ -101,6 +108,24 @@ describe('npm run release', () => {
     const { code, stderr } = await release('0.3.0')
     assert.equal(code, 1)
     assert.match(stderr, /the working tree is not clean/)
+  })
+
+  it('compares a version per number, not as text', async () => {
+    await repository({ 'changes/14-een-indeling.md': '### Toegevoegd\n\n- Een indeling. (#14)\n' })
+    const { code, stderr } = await release('0.10.0')
+    assert.equal(code, 0, stderr)
+  })
+
+  it('puts the working tree back when the commit fails', async () => {
+    await repository({ 'changes/14-een-indeling.md': '### Toegevoegd\n\n- Een indeling. (#14)\n' })
+    const hook = join(folder.dir, '.git/hooks/pre-commit')
+    await writeFile(hook, '#!/bin/sh\necho "the hook says no" >&2\nexit 1\n')
+    await chmod(hook, 0o755)
+    const { code, stderr } = await release('0.3.0')
+    assert.deepEqual([code, stderr], [1, 'the release failed and the working tree is as it was:\nthe hook says no\n'])
+    assert.equal(git('status', '--porcelain'), '')
+    assert.equal(git('log', '-1', '--format=%s'), 'Begin')
+    assert.equal(existsSync(join(folder.dir, 'changes/14-een-indeling.md')), true)
   })
 
   it('refuses a version that has its tag', async () => {

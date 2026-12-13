@@ -93,10 +93,12 @@ De kop is een van de zes van Keep a Changelog; meer koppen in één bestand mag.
 npm run release 0.2.0            # changes/ en [Unreleased] worden [0.2.0] - datum, package.json neemt de versie, één commit
 ```
 
-Die commit gaat als pull request naar `main`. Staat hij daar, dan is de tag de release:
+Het script weigert een versie die niet hoger is dan die in `package.json`, en gaat er iets mis,
+dan zet het de werkmap terug. Die commit gaat als pull request naar `main`. Staat hij daar, dan is
+de tag op die commit de release, ook als er na hem al iets anders gemerged is:
 
 ```bash
-git fetch origin && git tag v0.2.0 origin/main && git push origin v0.2.0
+git fetch origin && git tag v0.2.0 "$(git log origin/main -1 --format=%H -E --grep='^Release 0\.2\.0( |$)')" && git push origin v0.2.0
 ```
 
 De workflow (`.github/workflows/release.yml`) weigert een tag die niet gelijk is aan de versie in
