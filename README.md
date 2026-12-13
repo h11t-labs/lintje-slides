@@ -274,4 +274,5 @@ Hoe je aan het pakket werkt en hoe een release gaat, staat in
 
 ## Licentie
 
-[EUPL-1.2](LICENSE).
+Copyright (c) 2026 h11t-labs, onder [EUPL-1.2](LICENSE). De Rijkshuisstijl en de emblemen vallen
+er niet onder, en de voorbeeldfoto's zijn CC0: zie [`NOTICE.md`](NOTICE.md).
