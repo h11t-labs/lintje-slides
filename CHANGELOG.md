@@ -11,6 +11,69 @@ of verwijderen is een brekende wijziging en begint hier met **Brekend:**.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-14
+
+### Toegevoegd
+
+- **Brekend:** de controle meldt staven die geen naam onder de as hebben, omdat hun naam niet past. Een bestaand deck kan daardoor een nieuwe melding krijgen en dus geen pdf. (#46)
+- `alt=""` mag voor een foto die alleen sfeer geeft. (#42)
+- `data-emblem` en `data-organisation` zijn gedocumenteerd; de controle meldt een embleem dat niet bij het thema hoort. (#42)
+- De controle meldt opmaak op de dia zelf, losse tekst in een `<section>`, een ongeldige `data-focus`, kopcellen zonder `scope`, een tabel zonder rij, een label, bijschrift of voet op twee regels, een onbekend thema, grafieken met tekst als getal, een kleurcode of zonder description, en een deck zonder dia's. (#39)
+- De sneltoetsen van één teken zijn uit te zetten in het venster Sneltoetsen. (#37)
+- In een contrastthema zie je de huidige dia, de randen van kaarten, de opsommingstekens en de lijnen. (#37)
+- De controle meldt een deck zonder `lang` op `<html>`. (#37)
+- `NOTICE.md`: de copyrightregel en wat buiten de licentie valt. (#34)
+- Dependabot stelt elke week een update voor van Lintje, Playwright en de acties. (#34)
+
+### Gewijzigd
+
+- Lintje 0.26.0 in plaats van 0.25.1: blauwe dia's zijn in donker voller van kleur, een vergelijking is in donker stiller dan de andere reeks, voortgang naar een doel heeft één kleur, en een norm of doel staat in de legenda. (#46)
+- Een ontbrekend getal is ook `null` in `grouped-bar`, `stacked-bar`, `horizontal-bar`, `pie` en `target-progress`. (#46)
+- Een dia bouwt zich alleen op bij één stap vooruit; terug, een sprong of het overzicht toont hem meteen. (#42)
+- De stelling op een foto heeft een label als blokje, net als op blauw; het contact van de afsluiting met fotostrook staat op de marge; Sluiten in de sprekersweergave is even groot als Vorige en Volgende. (#42)
+- De tabel Meldingen in de skill noemt elke melding van de controle en de opdracht; de catalogus zegt hoeveel punten of rijen een veld heeft; README, skill en CONTRIBUTING gebruiken één woord per ding. (#41)
+- **Brekend:** `layouts.js` heeft de velden `name`, `ground` en `title` niet meer. (#41)
+- CI test op Node 22, 24 en 26, en het deck en de bundel ook in WebKit. (#40)
+- Een pagina zonder de twee regels van @lintje/slides meldt zich na een paar seconden in plaats van na vijftien. (#40)
+- **Brekend:** de woordgrenzen van een aantal indelingen zijn lager, naar wat echt past (tussenpagina's, afsluitingen, half-indelingen, fotostrook, agenda, kerncijfers en pijlers). Een bestaand deck kan daardoor nieuwe meldingen krijgen en dus geen pdf. (#39)
+- Elke fout geeft één melding die zegt wat er staat; een titel heet alleen de oorzaak als een korte titel het oplost. (#39)
+- Titels breken in gelijke regels en lange samenstellingen breken af met een streepje. (#38)
+- Ruimte en lettermaten in `slides.css` komen uit de tokens en de eigen typeschaal. (#38)
+- Vensters van het deck praten alleen met hetzelfde adres. Letters werken ook met Shift en in het overzicht, en de schermlezer hoort welke dia het is. (#37)
+- `serve` serveert alleen het project: geen andere Host, geen puntbestanden, geen symlinks naar buiten. (#35)
+- De pdf is getagd, met taal en een bladwijzer per dia, en heeft de titel van het deck. (#35)
+- `bundle` opent de bundel zelf zonder netwerk en schrijft hem niet als er iets ontbreekt. (#35)
+- Een deck is elke `<section>` met de class `slide`, hoe ook geschreven; `serve` start ook zonder deck, en `--help` werkt na elke opdracht. (#35)
+- De releaseworkflow geeft elke job alleen de rechten die hij nodig heeft, zet het pakket in een eigen job klaar op npm en zet het voorbeelddeck pas online na een geslaagde release. (#34)
+- `npm run release` weigert een versie die niet hoger is, zet de werkmap terug bij een fout en laat de releasecommit zelf taggen. (#34)
+- Lintje 0.25.1 in plaats van 0.13.2: een grafiek tekent op een beamer, in het overzicht en in de sprekersweergave even groot als op 1280 × 720. (#33)
+- De README toont de titeldia van het voorbeelddeck en noemt Lintje en Lintje voor Zensical. (#32)
+- Het voorbeelddeck gaat online bij een release (een versietag) in plaats van bij elke push naar `main`. (#31)
+
+### Opgelost
+
+- Jaren of uren als getal (`"labels": [2025, 2026]`) laten een grafiek niet meer vastlopen. (#46)
+- De naam van een punt staat niet meer op de normlijn, en de kolommen van een heatmap zijn even breed. (#46)
+- In Safari houdt de dia die je in het overzicht kiest zijn focus. (#40)
+- Het grote nummer van een tussenpagina geeft geen valse melding meer; `slidesCheck()` in de console meet pas na de opkomst; de uitvoer zegt "1 dia". (#39)
+- Een lijst die zelf het veld is (`<ul data-field>`), krijgt dezelfde opmaak als een lijst in het veld. (#38)
+- Op blauw keren de opsommingstekens en nummers om; een `<mark>` is overal blauw, op blauw wit. (#38)
+- plain-steps zonder resultaat en plain-quote-portrait zonder portret laten geen leeg vak meer achter. (#38)
+- Op photo-wall blijft de titel op de eerste foto; op band-chart staat de bron direct onder de grafiek. (#38)
+- In donker vallen de nummerblokjes niet meer weg op hun kaart. (#38)
+- Enter op een knop van de balk in het overzicht drukt die knop; na het sluiten van het overzicht blijft de focus bij de dia. (#37)
+- Een foto met `loading="lazy"` houdt het deck niet meer leeg. (#37)
+- Zonder marge aan de gekozen kant staat de balk in de voet en wordt hij met de dia kleiner; hij ligt niet meer over het logo. (#37)
+- De tegels en de focusring in het overzicht vallen niet meer onder de balk; de ring is die van Lintje. (#37)
+- Ctrl+P drukt de vlakken af, ook vanuit het overzicht. (#37)
+- In donker haalt de accentlijn op het lichte vlak 4,5:1. (#37)
+- De sprekersweergave schuift bij 200 % zoom of in een smal venster. (#37)
+- `serve` stopt niet meer bij een kapotte %-code of een foto met een % in de naam, en geeft een nette melding bij een bezette of ongeldige poort. (#35)
+- Een decknaam die meer decks hebben, of een pad dat niet bestaat, kiest geen ander deck meer; decks met dezelfde naam overschrijven elkaars uitvoer niet. (#35)
+- Een foto op een host die niet antwoordt, stopt alleen dat deck, met een melding. (#35)
+- De bundel neemt alles van een deck mee: zonder `</body>` of `<head>`, een `src` zonder aanhalingstekens, `@import` en `url()` in een eigen `<style>`, een `rel="icon"` en de emblemen van elk thema. (#35)
+- De sprekersweergave laadt `<lintje-button>` zelf, ook als het deck geen andere knop heeft. (#33)
+
 ## [0.4.0] - 2026-11-28
 
 ### Toegevoegd
@@ -70,7 +133,8 @@ of verwijderen is een brekende wijziging en begint hier met **Brekend:**.
 - Presenteren in de browser: bladeren met toetsen en een clicker, knoppen die infaden als de muis beweegt, een overzicht van alle dia's (toets O), licht of donker (toets D, `?mode=dark`) en volledig scherm. Elke dia komt rustig in beeld, behalve bij minder beweging.
 - Een skill voor een AI-assistent, `skills/lintje-slides/`: de werkwijze van verhaallijn tot pdf, welke indeling bij welke boodschap past, goed gebruik van tekst, cijfers, grafieken en foto's, de vorm van een grafiek per soort en de velden van elke indeling. (#1)
 
-[unreleased]: https://github.com/h11t-labs/lintje-slides/compare/v0.4.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje-slides/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/h11t-labs/lintje-slides/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/h11t-labs/lintje-slides/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/h11t-labs/lintje-slides/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/h11t-labs/lintje-slides/compare/v0.1.0...v0.2.0
