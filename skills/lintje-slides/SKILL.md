@@ -213,8 +213,9 @@ De grafiek staat in het veld `chart` van `band-chart`, als JSON in een `<script>
 ```
 
 De vorm van `chart` hangt af van de soort; de controle meldt een verkeerde vorm bij zijn dia, ook
-een getal dat ontbreekt of tekst waar een getal hoort. Een ontbrekend getal is `null`, nooit 0;
-alleen `grouped-bar` en `stacked-bar` hebben bij elke categorie een getal.
+een getal dat ontbreekt of tekst waar een getal hoort. Een ontbrekend getal is `null`, nooit 0:
+bij staven, delen en vlakken staat er dan "geen gegevens", een lijn breekt af, een vak van een
+`heatmap` blijft leeg en een punt valt weg.
 `node_modules/@lintje/slides/examples/sneller-beslissen.html` toont de zes soorten onder `pie`
 gevuld, `begrijpelijke-brieven.html` een `grouped-bar`.
 
@@ -226,18 +227,18 @@ gevuld, `begrijpelijke-brieven.html` een `grouped-bar`.
 | `line` | een verloop in de tijd | `"labels": [...]`, `"series": [{ "label", "values": [...], "color" }]`; `null` voor een ontbrekend punt |
 | `horizontal-bar` | categorieën met lange namen, gerangschikt | `"rows": [{ "label", "value" }]`, `"color"` |
 | `pie` | twee tot vier delen van één geheel | `"segments": [{ "label", "value", "color" }]` |
-| `target-progress` | een paar onderdelen tegen één doel, in procenten; tot vijf | `"target": 80`, `"rows": [{ "label", "value" }]`; wie het doel haalt, kleurt groen, de rest oranje |
+| `target-progress` | een paar onderdelen tegen één doel, in procenten; tot vijf | `"target": 80`, `"rows": [{ "label", "value" }]`, `"color"`; alle staven hebben één kleur en het doel is de lijn |
 | `dumbbell` | één maat per groep op twee momenten, als de verandering de boodschap is; vijf of zes groepen | `"fromLabel": "2025"`, `"toLabel": "2026"`, `"rows": [{ "label", "from", "to" }]`, `"color"`, `"unit"` |
 | `stacked-area` | de delen van één totaal door de tijd, als het totaal de boodschap is; twee of drie delen | `"labels": [...]`, `"series": [{ "label", "values": [...] }]`, één `"color"` voor allemaal: de delen krijgen zijn tinten |
 | `histogram` | hoe waarden over klassen vallen, zoals doorlooptijden, met de mediaan of een termijn; tot vijf klassen | `"bins": [{ "from", "to", "count" }]` (`"to": null` voor een open laatste klasse), `"label"`, `"axisTitle"`, `"xTitle"`, `"unit"`, `"median"`, `"threshold"`, `"thresholdLabel"` |
 | `heatmap` | één waarde over twee indelingen, zoals dag en dagdeel, als één vak eruit springt; tot drie rijen en vijf kolommen | `"columnLabels": [...]`, `"rowLabels": [...]`, `"values": [[...], ...]` met een rij per `rowLabels`, `"unit"` |
-| `scatter` | of twee maten samenhangen, met een punt per eenheid en zijn naam; tot acht punten | `"axisTitle"`, `"xTitle"`, `"series": [{ "label", "color", "points": [{ "label", "x", "y" }] }]`, `"dataLabels"` met de naam van elk punt, `"threshold"`, `"thresholdLabel"` |
+| `scatter` | of twee maten samenhangen, met een punt per eenheid en zijn naam; tot acht punten | `"axisTitle"`, `"xTitle"`, `"series": [{ "label", "color", "points": [{ "label", "x", "y" }] }]`, `"namedPoints"` met de naam van elk punt, `"threshold"`, `"thresholdLabel"` |
 
 Eén reeks mag, met een eigen kleur; grijs is alleen voor een vergelijking ernaast. `"axisTitle"`
 noemt de eenheid langs de as. Staven hebben hoogstens zes categorieën met korte namen: past een
-naam niet, dan laat Lintje namen onder de as weg, en de controle ziet dat niet. Neem bij lange
+naam niet, dan laat Lintje namen onder de as weg, en de controle meldt welke. Neem bij lange
 namen `horizontal-bar`. Draai bij een grafiek de controle ook met `--dark --images` en bekijk de
-donkere png: daar is het grijs van de vergelijking lichter. Meer velden staan in Lintje, dat het pakket meebrengt:
+donkere png. Meer velden staan in Lintje, dat het pakket meebrengt:
 `node_modules/lintje/dist-elements/types/components/shared/charts/shared/types.d.ts`.
 
 Lintje kent ook soorten die **niet op een dia passen**: ze vragen van dichtbij lezen, en de
@@ -322,7 +323,8 @@ veld, een getal of een pad.
 | `veld "chart" is te hoog voor de dia: minder rijen of een andere soort` | De grafiek zelf is te groot voor zijn vak, wat de titel ook zegt: neem minder rijen of punten, of een soort die minder ruimte vraagt. |
 | `veld "chart": de JSON is ongeldig` | Zoek de fout in de JSON: vaak een komma te veel of te weinig, of een aanhalingsteken dat ontbreekt. |
 | `onbekende grafieksoort "…"`, `de grafiek heeft geen "kind"` of `de JSON heeft geen "chart"` | Zet in `"kind"` een soort uit [Grafieken](#grafieken), in het object `"chart"`. |
-| `heeft een lijst in "…"`, `een getal in "…"`, `getallen in "…"`, `alleen getallen in "…"` of `alleen getallen of null in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). Een getal staat zonder aanhalingstekens; een ontbrekend getal is `null`. |
+| `heeft een lijst in "…"`, `een getal in "…"`, `getallen in "…"` of `alleen getallen of null in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). Een getal staat zonder aanhalingstekens; een ontbrekend getal is `null`. |
+| `onder de as past geen naam bij …` | Die staven staan zonder naam op de dia, en niemand kan ze aanwijzen: maak de namen korter. Bij één reeks heeft `horizontal-bar` plek voor lange namen, en bij maanden of kwartalen past een `line`; bij meer reeksen neem je minder categorieën. |
 | `"…" past niet op een dia; neem …` | Neem de soort die de melding noemt; [Grafieken](#grafieken) zegt waarom. |
 | `de grafiek heeft geen "description"` | Schrijf in `"description"` wat de grafiek laat zien, met de cijfers in woorden: dat leest een screenreader. |
 | `de kleur "…" in "…" is geen naam van Lintje` | Neem een kleur bij naam (`"sky-blue"`, `"dark-yellow"`, …), of `"var(--color-chart-secondary)"` voor het grijs van een vergelijking. |

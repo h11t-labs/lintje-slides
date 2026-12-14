@@ -99,6 +99,13 @@ body {
   display: grid;
 }
 
+/* The check lets a chart measure itself on a slide that is not shown yet. */
+.slides-measuring .slide:has(lintje-chart):not(.is-current) {
+  left: -300%;
+  display: grid;
+  visibility: hidden;
+}
+
 /* Planes and blocks are the slide's ::before and ::after: under the text, over a photo. */
 .slide::before,
 .slide::after {

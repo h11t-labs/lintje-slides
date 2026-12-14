@@ -12,18 +12,17 @@ import { LAYOUTS } from './layouts.js'
 setIconSource({ base: new URL('/node_modules/lintje/dist-icons/', location.href).href })
 
 // What each kind of chart cannot draw without, from Lintje's ChartSpec. A path that ends in `[]`
-// is a list, `[]#` a list of numbers or null, `[]+` a list of numbers, a name a number and `name?` a
-// number or null;
+// is a list, `[]#` a list of numbers or null, a name a number and `name?` a number or null;
 // `series[].values[]` is a list in every item of `series`.
 const CHART_SHAPES = {
   line: ['labels[]', 'series[].values[]#'],
   bar: ['labels[]', 'values[]#'],
-  'horizontal-bar': ['rows[].value'],
-  'target-progress': ['rows[].value'],
-  'grouped-bar': ['labels[]', 'series[].values[]+'],
-  'stacked-bar': ['labels[]', 'series[].values[]+'],
+  'horizontal-bar': ['rows[].value?'],
+  'target-progress': ['rows[].value?'],
+  'grouped-bar': ['labels[]', 'series[].values[]#'],
+  'stacked-bar': ['labels[]', 'series[].values[]#'],
   'stacked-area': ['labels[]', 'series[].values[]#'],
-  pie: ['segments[].value'],
+  pie: ['segments[].value?'],
   'dual-axis': ['labels[]', 'left.values[]#', 'right.values[]#'],
   scatter: ['series[].points[].x?', 'series[].points[].y?'],
   heatmap: ['columnLabels[]', 'rowLabels[]', 'values[][]#'],
@@ -51,7 +50,6 @@ function misshapen(value, [step, ...rest], at) {
   if (step === '[]') {
     if (!Array.isArray(value)) return [{ at, kind: 'list' }]
     if (rest[0] === '#') return value.every((item) => item === null || typeof item === 'number') ? [] : [{ at, kind: 'numbers' }]
-    if (rest[0] === '+') return value.every((item) => typeof item === 'number') ? [] : [{ at, kind: 'figures' }]
     return rest.length ? value.flatMap((item, index) => misshapen(item, rest, `${at}[${index}]`)) : []
   }
   const name = step.replace(/\?$/, '')
@@ -61,6 +59,8 @@ function misshapen(value, [step, ...rest], at) {
   return typeof found === 'number' || (found === null && step.endsWith('?')) ? [] : [{ at: here, kind: 'number' }]
 }
 
+// A long list names a few and counts the rest.
+const few = (names) => (names.length > 3 ? [...names.slice(0, 3), `nog ${names.length - 3}`] : names)
 const and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} en ${names.at(-1)}` : names[0])
 
 /** Every "color" in a chart's JSON that is no colour of Lintje, with its path. */
@@ -72,6 +72,16 @@ function strangeColors(value, at) {
     if (/color$/i.test(key) && typeof item === 'string') return isChartColor(item) ? [] : [{ at: here, color: item }]
     return strangeColors(item, here)
   })
+}
+
+/** Makes text of the years and hours someone wrote as numbers: Lintje takes a label as text only. */
+function labelsAsText(value) {
+  if (typeof value !== 'object' || value === null) return
+  for (const [key, item] of Object.entries(value)) {
+    if (key === 'label' && typeof item === 'number') value[key] = String(item)
+    else if (/^(labels|columnLabels|rowLabels)$/.test(key) && Array.isArray(item)) value[key] = item.map((label) => (typeof label === 'number' ? String(label) : label))
+    else labelsAsText(item)
+  }
 }
 
 /** The variables of a chart that name no colour, by Lintje's own rule: a comparison is grey. */
@@ -97,20 +107,19 @@ function chartProblems(json) {
   if (typeof chart !== 'object' || chart === null) return fatal('de JSON heeft geen "chart"')
   if (!Object.hasOwn(CHART_SHAPES, chart.kind)) return fatal(chart.kind ? `onbekende grafieksoort "${chart.kind}"` : 'de grafiek heeft geen "kind"')
   if (OFF_SLIDE[chart.kind]) return fatal(`"${chart.kind}" past niet op een dia; ${OFF_SLIDE[chart.kind]}`)
-  const wrong = CHART_SHAPES[chart.kind].flatMap((path) => misshapen(chart, path.match(/[^.[\]#+]+|\[\]|[#+]/g), ''))
-  // A list of points without a number names a few and counts the rest.
-  const places = (list) => (list.length > 3 ? [...list.slice(0, 3), `nog ${list.length - 3}`] : list)
+  const wrong = CHART_SHAPES[chart.kind].flatMap((path) => misshapen(chart, path.match(/[^.[\]#]+|\[\]|#/g), ''))
   const part = (kind, one, more) => {
     const names = wrong.filter((place) => place.kind === kind).map((place) => `"${place.at}"`)
-    return names.length ? `${names.length > 1 ? more : one} in ${and(places(names))}` : ''
+    return names.length ? `${names.length > 1 ? more : one} in ${and(few(names))}` : ''
   }
-  const parts = [part('list', 'een lijst', 'lijsten'), part('number', 'een getal', 'getallen'), part('numbers', 'alleen getallen of null', 'alleen getallen of null'), part('figures', 'alleen getallen', 'alleen getallen')].filter(Boolean)
+  const parts = [part('list', 'een lijst', 'lijsten'), part('number', 'een getal', 'getallen'), part('numbers', 'alleen getallen of null', 'alleen getallen of null')].filter(Boolean)
   if (parts.length) return fatal(`${chart.kind} heeft ${parts.join(' en ')}`)
   const messages = []
   if (typeof data.description !== 'string' || !data.description.trim()) messages.push('de grafiek heeft geen "description": zeg de cijfers in woorden')
   for (const { at, color } of strangeColors(chart, '')) messages.push(`de kleur "${color}" in "${at}" is geen naam van Lintje; neem er een zoals "sky-blue"`)
   const bare = uncoloured(chart)
   if (bare.length) messages.push(`${bare.length === 1 ? '1 reeks' : `${bare.length} reeksen`} zonder kleur (${bare.join(', ')}): geef elke reeks de kleur van haar variabele`)
+  labelsAsText(chart)
   // A slide has no room for Lintje's buttons to enlarge or download a chart.
   data.expandable = false
   data.download = false
@@ -274,7 +283,11 @@ function checkField(name, field, element, report) {
   } else if (field.kind === 'chart') {
     const chart = element.matches('lintje-chart') ? element : element.querySelector('lintje-chart')
     if (!chart) report(`${where} is een <lintje-chart>, nu geen`)
-    else for (const message of chartFindings.get(chart) ?? []) report(`${where}: ${message}`)
+    else {
+      for (const message of chartFindings.get(chart) ?? []) report(`${where}: ${message}`)
+      const names = (namelessBars.get(chart) ?? []).map((name) => `"${name}"`)
+      if (names.length) report(`${where}: onder de as past geen naam bij ${and(few(names))}: maak de namen korter of neem ${chart.data.chart.kind === 'bar' ? 'horizontal-bar' : 'minder categorieën'}`)
+    }
   } else if (field.kind === 'table') {
     const table = element.matches('table') ? element : element.querySelector('table')
     if (!table) report(`${where} is een <table>, nu geen`)
@@ -569,6 +582,25 @@ function checkSlide(slide) {
 
 // Slides whose footer runs onto a second line: the check reports it once per chapter.
 const footWraps = new WeakMap()
+
+// The bars Lintje draws without their name under the axis, for want of room: on a slide nobody can
+// point at a bar to read it.
+const namelessBars = new WeakMap()
+
+// A chart measures itself only while it is displayed, so the slides with one stand beside the
+// screen for a moment: out of sight, a chart keeps its entrance for when its slide comes.
+async function measureCharts() {
+  const charts = [...document.querySelectorAll('.slide lintje-chart')]
+  if (presenting || !charts.length) return
+  root.classList.add('slides-measuring')
+  // The new size is seen after the first frame, and Lintje draws for it in the next. A page out of
+  // sight (a tab behind, a frame below the fold) gets no frames: the deck starts without this rule.
+  const late = new Promise((resolve) => setTimeout(resolve, 1000, 'late'))
+  let frame = 0
+  while (frame < 3 && (await Promise.race([new Promise(requestAnimationFrame), late])) !== 'late') frame++
+  if (frame === 3) for (const chart of charts) namelessBars.set(chart, chart.thinnedLabels)
+  root.classList.remove('slides-measuring')
+}
 
 /** Every finding in the deck, for scripts/check.mjs and the console. */
 export function check() {
@@ -1195,6 +1227,7 @@ wake()
 
 // The check runs once the fonts and photos are in, since both change what fits.
 await Promise.all([document.fonts.ready, ...[...document.images].map((img) => img.decode().catch(() => {}))])
+await measureCharts()
 const findings = check()
 for (const { slide, layout, message } of findings) console.warn(`Dia ${slide} (${layout}): ${message}`)
 if (params.has('check')) showFindings(findings)
