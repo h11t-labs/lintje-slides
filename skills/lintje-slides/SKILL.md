@@ -214,7 +214,8 @@ De grafiek staat in het veld `chart` van `band-chart`, als JSON in een `<script>
 
 De vorm van `chart` hangt af van de soort; de controle meldt een verkeerde vorm bij zijn dia, ook
 een getal dat ontbreekt of tekst waar een getal hoort. Een ontbrekend getal is `null`, nooit 0:
-de grafiek toont die plek als "geen gegevens".
+bij staven, delen en vlakken staat er dan "geen gegevens", een lijn breekt af, een vak van een
+`heatmap` blijft leeg en een punt valt weg.
 `node_modules/@lintje/slides/examples/sneller-beslissen.html` toont de zes soorten onder `pie`
 gevuld, `begrijpelijke-brieven.html` een `grouped-bar`.
 
@@ -323,7 +324,7 @@ veld, een getal of een pad.
 | `veld "chart": de JSON is ongeldig` | Zoek de fout in de JSON: vaak een komma te veel of te weinig, of een aanhalingsteken dat ontbreekt. |
 | `onbekende grafieksoort "…"`, `de grafiek heeft geen "kind"` of `de JSON heeft geen "chart"` | Zet in `"kind"` een soort uit [Grafieken](#grafieken), in het object `"chart"`. |
 | `heeft een lijst in "…"`, `een getal in "…"`, `getallen in "…"` of `alleen getallen of null in "…"` | Het pad wijst de plek in `chart` aan (`"series[1].values"` is de tweede reeks): geef die de vorm uit [Grafieken](#grafieken). Een getal staat zonder aanhalingstekens; een ontbrekend getal is `null`. |
-| `onder de as past geen naam bij …` | Die staven staan zonder naam op de dia, en niemand kan ze aanwijzen: maak de namen korter, of neem `horizontal-bar`, dat plek heeft voor lange namen. |
+| `onder de as past geen naam bij …` | Die staven staan zonder naam op de dia, en niemand kan ze aanwijzen: maak de namen korter. Bij één reeks heeft `horizontal-bar` plek voor lange namen, en bij maanden of kwartalen past een `line`; bij meer reeksen neem je minder categorieën. |
 | `"…" past niet op een dia; neem …` | Neem de soort die de melding noemt; [Grafieken](#grafieken) zegt waarom. |
 | `de grafiek heeft geen "description"` | Schrijf in `"description"` wat de grafiek laat zien, met de cijfers in woorden: dat leest een screenreader. |
 | `de kleur "…" in "…" is geen naam van Lintje` | Neem een kleur bij naam (`"sky-blue"`, `"dark-yellow"`, …), of `"var(--color-chart-secondary)"` voor het grijs van een vergelijking. |

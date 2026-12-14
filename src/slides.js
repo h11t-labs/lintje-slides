@@ -74,6 +74,16 @@ function strangeColors(value, at) {
   })
 }
 
+/** Makes text of the years and hours someone wrote as numbers: Lintje takes a label as text only. */
+function labelsAsText(value) {
+  if (typeof value !== 'object' || value === null) return
+  for (const [key, item] of Object.entries(value)) {
+    if (key === 'label' && typeof item === 'number') value[key] = String(item)
+    else if (/^(labels|columnLabels|rowLabels)$/.test(key) && Array.isArray(item)) value[key] = item.map((label) => (typeof label === 'number' ? String(label) : label))
+    else labelsAsText(item)
+  }
+}
+
 /** The variables of a chart that name no colour, by Lintje's own rule: a comparison is grey. */
 function uncoloured(chart) {
   const series = ['line', 'grouped-bar', 'scatter', 'radar'].includes(chart.kind) ? chart.series : chart.kind === 'dual-axis' ? [chart.left, chart.right] : []
@@ -109,6 +119,7 @@ function chartProblems(json) {
   for (const { at, color } of strangeColors(chart, '')) messages.push(`de kleur "${color}" in "${at}" is geen naam van Lintje; neem er een zoals "sky-blue"`)
   const bare = uncoloured(chart)
   if (bare.length) messages.push(`${bare.length === 1 ? '1 reeks' : `${bare.length} reeksen`} zonder kleur (${bare.join(', ')}): geef elke reeks de kleur van haar variabele`)
+  labelsAsText(chart)
   // A slide has no room for Lintje's buttons to enlarge or download a chart.
   data.expandable = false
   data.download = false
@@ -275,7 +286,7 @@ function checkField(name, field, element, report) {
     else {
       for (const message of chartFindings.get(chart) ?? []) report(`${where}: ${message}`)
       const names = (namelessBars.get(chart) ?? []).map((name) => `"${name}"`)
-      if (names.length) report(`${where}: onder de as past geen naam bij ${and(few(names))}: maak de namen korter of neem horizontal-bar`)
+      if (names.length) report(`${where}: onder de as past geen naam bij ${and(few(names))}: maak de namen korter of neem ${chart.data.chart.kind === 'bar' ? 'horizontal-bar' : 'minder categorieën'}`)
     }
   } else if (field.kind === 'table') {
     const table = element.matches('table') ? element : element.querySelector('table')
@@ -582,10 +593,12 @@ async function measureCharts() {
   const charts = [...document.querySelectorAll('.slide lintje-chart')]
   if (presenting || !charts.length) return
   root.classList.add('slides-measuring')
-  // The new size is seen after the first frame, and Lintje draws for it in the next.
-  for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame)
-  await Promise.all(charts.map((chart) => chart.updateComplete))
-  for (const chart of charts) namelessBars.set(chart, chart.thinnedLabels)
+  // The new size is seen after the first frame, and Lintje draws for it in the next. A page out of
+  // sight (a tab behind, a frame below the fold) gets no frames: the deck starts without this rule.
+  const late = new Promise((resolve) => setTimeout(resolve, 1000, 'late'))
+  let frame = 0
+  while (frame < 3 && (await Promise.race([new Promise(requestAnimationFrame), late])) !== 'late') frame++
+  if (frame === 3) for (const chart of charts) namelessBars.set(chart, chart.thinnedLabels)
   root.classList.remove('slides-measuring')
 }
 

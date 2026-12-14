@@ -692,6 +692,27 @@ describe('a deck', () => {
       assert.equal(width, shown)
     })
 
+    // What the check waits for may not keep the deck from starting.
+    it('without holding up the deck when one chart cannot be drawn', async () => {
+      const broken = CHART.replace(JSON.stringify(chart), JSON.stringify({ description: 'Punten', chart: { kind: 'scatter', series: [{ label: 'Een', color: 'sky-blue', points: [{ label: 'A', x: 1, y: 1 }] }] } }))
+      assert.notEqual(broken, CHART)
+      const errors = []
+      const context = await theatre.browser.newContext({ viewport: { width: 1280, height: 720 } })
+      context.on('weberror', (error) => errors.push(error.error().message))
+      const page = await theatre.open(broken, { context })
+      assert.equal(await page.evaluate(() => [document.documentElement.className, typeof window.slidesCheck].join()), ',function')
+      assert.ok(errors.length, 'de fout van de grafiek blijft zichtbaar')
+      await context.close()
+    })
+
+    it('without holding up the deck on a page that gets no frames', async () => {
+      const context = await theatre.browser.newContext({ viewport: { width: 1280, height: 720 } })
+      await context.addInitScript(() => (window.requestAnimationFrame = () => 0))
+      const page = await theatre.open(CHART, { context })
+      assert.equal(await page.evaluate(() => document.documentElement.className), '')
+      await context.close()
+    })
+
     // The check measures a chart before its slide comes: that may not use up the chart's entrance.
     it('in from zero when its slide comes, not while the check measures it', async () => {
       const page = await theatre.open(deck([SLIDES[1], CHART.match(/<section[\s\S]*<\/section>/)[0]]))
