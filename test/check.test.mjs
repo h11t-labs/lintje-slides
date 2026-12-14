@@ -18,13 +18,16 @@ const chart = (spec) =>
   `<div data-field="chart"><lintje-chart><script type="application/json">${typeof spec === 'string' ? spec : JSON.stringify({ description: 'Een grafiek', chart: spec })}</script></lintje-chart></div>`
 const cards = (texts) => `<div data-field="cards"><ul>${texts.map((text) => `<li><h3>Kop</h3> <p>${text}</p></li>`).join('\n')}</ul></div>`
 
+const OFFICES = ['Noord', 'Oost', 'Zuid', 'West', 'Midden', 'Kust', 'Haven', 'Centrum']
+const LONG_OFFICES = OFFICES.with(3, 'Gemeenschappelijk loket voor ondernemers en verenigingen')
+
 // Per kind of chart in Lintje, a shape it cannot draw and the one finding it gives; a kind that does
 // not read on a slide gives that instead.
 const WRONG_CHARTS = {
   line: [{ labels: ['A'], series: [{ label: 'Een', values: ['1'] }] }, 'line heeft alleen getallen of null in "series[0].values"'],
   bar: [{ labels: ['A'], values: [{ value: 1 }] }, 'bar heeft alleen getallen of null in "values"'],
   'horizontal-bar': [{ rows: [{ label: 'A' }] }, 'horizontal-bar heeft een getal in "rows[0].value"'],
-  'target-progress': [{ rows: [{ label: 'A', value: null }] }, 'target-progress heeft een getal in "rows[0].value"'],
+  'target-progress': [{ rows: [{ label: 'A', value: '84' }] }, 'target-progress heeft een getal in "rows[0].value"'],
   'grouped-bar': [{ labels: ['A'], series: [{ label: 'Een', values: 1 }] }, 'grouped-bar heeft een lijst in "series[0].values"'],
   'stacked-bar': [{ labels: 'A', series: [{ label: 'Een', values: [1] }] }, 'stacked-bar heeft een lijst in "labels"'],
   'stacked-area': [{ labels: ['A'], series: [{ label: 'Een', values: ['veel'] }] }, 'stacked-area heeft alleen getallen of null in "series[0].values"'],
@@ -113,8 +116,12 @@ const CASES = [
   ['a chart without a list and with text for numbers', slide('band-chart', chart({ kind: 'bar', values: ['84'] })), ['veld "chart": bar heeft een lijst in "labels" en alleen getallen of null in "values"']],
   ['a chart without two numbers', slide('band-chart', chart({ kind: 'target-progress', rows: [{ label: 'Noord' }, { label: 'Oost', value: '84' }] })), ['veld "chart": target-progress heeft getallen in "rows[0].value" en "rows[1].value"']],
   ...Object.entries(WRONG_CHARTS).map(([kind, [spec, message]]) => [`a ${kind} chart of the wrong shape`, slide('band-chart', chart({ kind, ...spec })), [`veld "chart": ${message}`]]),
-  // Lintje draws no bar for null in a series of bars: it throws.
-  ['bars with null for a figure', slide('band-chart', chart({ kind: 'grouped-bar', labels: ['A', 'B'], series: [{ label: 'Een', values: [1, null], color: 'sky-blue' }] })), ['veld "chart": grouped-bar heeft alleen getallen in "series[0].values"']],
+  ['bars with null for a missing figure', slide('band-chart', chart({ kind: 'grouped-bar', labels: ['A', 'B'], series: [{ label: 'Een', values: [1, null], color: 'sky-blue' }] })), []],
+  ['parts with null for a missing figure', slide('band-chart', chart({ kind: 'pie', segments: [{ label: 'A', value: 1, color: 'sky-blue' }, { label: 'B', value: null, color: 'orange' }] })), []],
+  ['bars below zero', slide('band-chart', chart({ kind: 'bar', labels: ['A', 'B'], values: [4, -2], color: 'sky-blue' })), []],
+  ['bars whose names all fit', slide('band-chart', chart({ kind: 'bar', labels: OFFICES, values: OFFICES.map(() => 1), color: 'sky-blue' })), []],
+  ['bars that lose a name under the axis', slide('band-chart', chart({ kind: 'bar', labels: LONG_OFFICES, values: LONG_OFFICES.map(() => 1), color: 'sky-blue' })), ['veld "chart": onder de as past geen naam bij "Oost", "Gemeenschappelijk loket voor ondernemers en verenigingen", "Kust" en nog 1: maak de namen korter of neem horizontal-bar']],
+  ['a line that skips moments under the axis', slide('band-chart', chart({ kind: 'line', labels: Array.from({ length: 60 }, (_, day) => `dag ${day + 1}`), series: [{ label: 'Een', values: Array.from({ length: 60 }, () => 1), color: 'sky-blue' }] })), []],
   ['a chart with null for a missing figure', slide('band-chart', chart({ kind: 'line', labels: ['A', 'B'], series: [{ label: 'Een', values: [1, null], color: 'sky-blue' }] })), []],
   ['a chart without a description', slide('band-chart', chart('{ "chart": { "kind": "bar", "labels": ["A"], "values": [1] } }')), ['veld "chart": de grafiek heeft geen "description": zeg de cijfers in woorden']],
   ['a chart with a colour code', slide('band-chart', chart({ kind: 'pie', segments: [{ label: 'A', value: 1, color: 'sky-blue' }, { label: 'B', value: 2, color: '#ff0000' }] })), ['veld "chart": de kleur "#ff0000" in "segments[1].color" is geen naam van Lintje; neem er een zoals "sky-blue"']],

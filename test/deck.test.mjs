@@ -691,6 +691,16 @@ describe('a deck', () => {
       await context.close()
       assert.equal(width, shown)
     })
+
+    // The check measures a chart before its slide comes: that may not use up the chart's entrance.
+    it('in from zero when its slide comes, not while the check measures it', async () => {
+      const page = await theatre.open(deck([SLIDES[1], CHART.match(/<section[\s\S]*<\/section>/)[0]]))
+      const drawnIn = () => page.locator('lintje-chart [data-in-view]').count()
+      assert.deepEqual([await drawnIn(), await page.evaluate(() => document.documentElement.className)], [0, ''])
+      await page.keyboard.press('ArrowRight')
+      await page.locator('lintje-chart [data-in-view]').waitFor()
+      await page.close()
+    })
   })
 
   describe('draws its layouts', () => {
