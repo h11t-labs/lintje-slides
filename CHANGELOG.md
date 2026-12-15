@@ -11,6 +11,12 @@ of verwijderen is een brekende wijziging en begint hier met **Brekend:**.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-15
+
+### Gewijzigd
+
+- Playwright 1.66.0 in plaats van 1.64.1, met Chromium 160: installeer de browser na het bijwerken één keer opnieuw met `npx playwright install chromium`. (#48)
+
 ## [0.5.0] - 2026-12-14
 
 ### Toegevoegd
@@ -133,7 +139,8 @@ of verwijderen is een brekende wijziging en begint hier met **Brekend:**.
 - Presenteren in de browser: bladeren met toetsen en een clicker, knoppen die infaden als de muis beweegt, een overzicht van alle dia's (toets O), licht of donker (toets D, `?mode=dark`) en volledig scherm. Elke dia komt rustig in beeld, behalve bij minder beweging.
 - Een skill voor een AI-assistent, `skills/lintje-slides/`: de werkwijze van verhaallijn tot pdf, welke indeling bij welke boodschap past, goed gebruik van tekst, cijfers, grafieken en foto's, de vorm van een grafiek per soort en de velden van elke indeling. (#1)
 
-[unreleased]: https://github.com/h11t-labs/lintje-slides/compare/v0.5.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje-slides/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/h11t-labs/lintje-slides/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/h11t-labs/lintje-slides/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/h11t-labs/lintje-slides/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/h11t-labs/lintje-slides/compare/v0.2.0...v0.3.0
