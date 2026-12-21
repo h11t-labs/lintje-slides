@@ -1,6 +1,6 @@
 {
   "name": "@lintje/slides",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "type": "module",
   "description": "Lintje slides: presentations in HTML in the Rijkshuisstijl, with thirty-three layouts, a check and a PDF",
   "license": "EUPL-1.2",
@@ -39,7 +39,7 @@
     "release": "node scripts/release.mjs"
   },
   "dependencies": {
-    "lintje": "0.26.0",
+    "lintje": "0.29.0",
     "playwright": "1.66.0"
   }
 }
