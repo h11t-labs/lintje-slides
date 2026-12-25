@@ -20,6 +20,7 @@ of verwijderen is een brekende wijziging en begint hier met **Brekend:**.
 ### Gewijzigd
 
 - Lintje 0.30.0 in plaats van 0.29.0. Bestaande decks veranderen niet. (#52)
+- Playwright 1.66.1 in plaats van 1.66.0, met Chromium 161: installeer de browser na het bijwerken één keer opnieuw met `npx playwright install chromium`. (#52)
 
 ## [0.6.0] - 2026-12-21
 
