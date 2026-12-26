@@ -222,8 +222,8 @@ gevuld, `begrijpelijke-brieven.html` een `grouped-bar`.
 | soort | wanneer | vorm |
 |---|---|---|
 | `bar` | één reeks per categorie | `"labels": [...]`, `"values": [...]`, `"color"` |
-| `grouped-bar` | twee of drie reeksen naast elkaar, zoals oud en nieuw | `"labels": [...]`, `"series": [{ "label", "values": [...], "color" }]` |
-| `stacked-bar` | delen van een geheel per categorie | als `grouped-bar` |
+| `grouped-bar` | twee of drie reeksen naast elkaar, zoals oud en nieuw | `"labels": [...]`, `"series": [{ "label", "values": [...], "color" }]`; een vergelijking heeft `"comparison": true` in plaats van `"color"` en is dan grijs |
+| `stacked-bar` | delen van een geheel per categorie | als `grouped-bar`, zonder `"comparison"` |
 | `line` | een verloop in de tijd | `"labels": [...]`, `"series": [{ "label", "values": [...], "color" }]`; `null` voor een ontbrekend punt |
 | `horizontal-bar` | categorieën met lange namen, gerangschikt | `"rows": [{ "label", "value" }]`, `"color"` |
 | `pie` | twee tot vier delen van één geheel | `"segments": [{ "label", "value", "color" }]` |
@@ -328,7 +328,7 @@ veld, een getal of een pad.
 | `"…" past niet op een dia; neem …` | Neem de soort die de melding noemt; [Grafieken](#grafieken) zegt waarom. |
 | `de grafiek heeft geen "description"` | Schrijf in `"description"` wat de grafiek laat zien, met de cijfers in woorden: dat leest een screenreader. |
 | `de kleur "…" in "…" is geen naam van Lintje` | Neem een kleur bij naam (`"sky-blue"`, `"dark-yellow"`, …), of `"var(--color-chart-secondary)"` voor het grijs van een vergelijking. |
-| `zonder kleur (…)` | Geef elke reeks de kleur van haar variabele; een vergelijking krijgt het grijs, of `"comparison": true` bij een `line`. |
+| `zonder kleur (…)` | Geef elke reeks de kleur van haar variabele; een vergelijking krijgt het grijs, of `"comparison": true` bij een `line` of `grouped-bar`. |
 
 ### Tabel
 

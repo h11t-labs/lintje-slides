@@ -131,6 +131,7 @@ const CASES = [
   ['a chart with a role and the comparison grey', slide('band-chart', chart({ kind: 'grouped-bar', labels: ['A'], series: [{ label: 'Oud', values: [1], color: 'var(--color-chart-secondary)' }, { label: 'Nieuw', values: [2], color: 'emphasis' }] })), []],
   ['a chart with two variables without a colour', slide('band-chart', chart({ kind: 'grouped-bar', labels: ['A'], series: [{ label: 'Oud', values: [1] }, { label: 'Nieuw', values: [2], color: 'sky-blue' }, { label: 'Ander', values: [3] }] })), ['veld "chart": 2 reeksen zonder kleur ("Oud", "Ander"): geef elke reeks de kleur van haar variabele']],
   ['a chart with one variable and a comparison, without a colour', slide('band-chart', chart({ kind: 'line', labels: ['A'], series: [{ label: 'Nu', values: [1] }, { label: 'Vorig jaar', values: [2], comparison: true }] })), []],
+  ['grouped bars with a comparison, without a colour', slide('band-chart', chart({ kind: 'grouped-bar', labels: ['A'], series: [{ label: 'Oud', values: [1], comparison: true }, { label: 'Nieuw', values: [2] }] })), []],
   ['parts of one total, which take the tints of one colour', slide('band-chart', chart({ kind: 'stacked-area', labels: ['A'], series: [{ label: 'Een', values: [1] }, { label: 'Twee', values: [2] }], color: 'sky-blue' })), []],
   ['a table of the most rows', slide('band-table', table(6)), []],
   ['a table field without a table', slide('band-table', '<div data-field="table"><p>Een zin.</p></div>'), ['veld "table" is een <table>, nu geen']],
