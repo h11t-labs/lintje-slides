@@ -11,6 +11,12 @@ of verwijderen is een brekende wijziging en begint hier met **Brekend:**.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-30
+
+### Gewijzigd
+
+- Lintje 0.30.2 in plaats van 0.30.0. In een `horizontal-bar` en een `target-progress` staan namen en getallen precies op het midden van de balk, en het laatste label van een as blijft binnen de grafiek. (#53)
+
 ## [0.7.0] - 2026-12-25
 
 ### Toegevoegd
@@ -156,7 +162,8 @@ of verwijderen is een brekende wijziging en begint hier met **Brekend:**.
 - Presenteren in de browser: bladeren met toetsen en een clicker, knoppen die infaden als de muis beweegt, een overzicht van alle dia's (toets O), licht of donker (toets D, `?mode=dark`) en volledig scherm. Elke dia komt rustig in beeld, behalve bij minder beweging.
 - Een skill voor een AI-assistent, `skills/lintje-slides/`: de werkwijze van verhaallijn tot pdf, welke indeling bij welke boodschap past, goed gebruik van tekst, cijfers, grafieken en foto's, de vorm van een grafiek per soort en de velden van elke indeling. (#1)
 
-[unreleased]: https://github.com/h11t-labs/lintje-slides/compare/v0.7.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje-slides/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/h11t-labs/lintje-slides/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/h11t-labs/lintje-slides/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/h11t-labs/lintje-slides/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/h11t-labs/lintje-slides/compare/v0.5.0...v0.5.1
